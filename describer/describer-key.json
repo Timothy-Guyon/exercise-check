@@ -1,6 +1,6 @@
 {
  "format": "661b09cf48",
- "version": "10.101",
+ "version": "10.102",
  "date": "2026-11-28",
  "attributes": [
   {
@@ -385,6 +385,7 @@
     "bent over",
     "lying flat face-up",
     "lying flat face-down",
+    "plank",
     "incline face-up",
     "incline face-down",
     "decline face-up",
@@ -2034,7 +2035,7 @@
     },
     "posture": {
      "$in": [
-      "lying flat face-down",
+      "plank",
       "hips raised"
      ]
     }
@@ -2057,7 +2058,7 @@
     },
     "posture": {
      "$in": [
-      "lying flat face-down"
+      "plank"
      ]
     },
     "hands": {
@@ -2454,6 +2455,222 @@
    "exclude": {
     "relative_direction": [
      "forward"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "row"
+     ]
+    },
+    "machine_type": {
+     "$in": [
+      "pin-loaded",
+      "plate-loaded"
+     ]
+    }
+   },
+   "exclude": {
+    "shoulder_action": [
+     "abduction",
+     "external rotation"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "row"
+     ]
+    },
+    "load_source": {
+     "$in": [
+      "barbell",
+      "kettlebell"
+     ]
+    }
+   },
+   "exclude": {
+    "shoulder_action": [
+     "external rotation"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "row"
+     ]
+    },
+    "load_source": {
+     "$in": [
+      "body weight"
+     ]
+    }
+   },
+   "exclude": {
+    "braced": [
+     "chest"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "row"
+     ]
+    },
+    "load_source": {
+     "$in": [
+      "body weight"
+     ]
+    }
+   },
+   "exclude": {
+    "posture": [
+     "lying flat face-down",
+     "incline face-down",
+     "plank"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "row"
+     ]
+    },
+    "load_source": {
+     "$in": [
+      "body weight"
+     ]
+    }
+   },
+   "exclude": {
+    "shoulder_action": [
+     "abduction"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "row"
+     ]
+    },
+    "relative_direction": {
+     "$in": [
+      "horizontal",
+      "decline"
+     ]
+    }
+   },
+   "exclude": {
+    "shoulder_action": [
+     "abduction"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "row"
+     ]
+    },
+    "relative_direction": {
+     "$in": [
+      "vertical"
+     ]
+    }
+   },
+   "exclude": {
+    "shoulder_action": [
+     "external rotation"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "row"
+     ]
+    },
+    "support": {
+     "$in": [
+      "bench or seat"
+     ]
+    },
+    "braced": {
+     "$all": [
+      "hips"
+     ]
+    }
+   },
+   "exclude": {
+    "posture": [
+     "kneeling",
+     "standing"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "row"
+     ]
+    },
+    "machine_type": {
+     "$in": [
+      "cable"
+     ]
+    },
+    "support": {
+     "$in": [
+      "bench or seat"
+     ]
+    },
+    "braced": {
+     "$all": [
+      "hips",
+      "feet"
+     ]
+    }
+   },
+   "exclude": {
+    "posture": [
+     "bent over"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "row"
+     ]
+    },
+    "posture": {
+     "$in": [
+      "lying flat face-up",
+      "incline face-up",
+      "decline face-up",
+      "plank"
+     ]
+    }
+   },
+   "exclude": {
+    "braced": [
+     "chest"
     ]
    }
   },
@@ -3301,7 +3518,8 @@
      "$in": [
       "bent over",
       "lying flat face-down",
-      "incline face-down"
+      "incline face-down",
+      "plank"
      ]
     },
     "load_source": {
@@ -3703,7 +3921,7 @@
     },
     "posture": {
      "$in": [
-      "lying flat face-down",
+      "plank",
       "hips raised"
      ]
     }
@@ -3726,7 +3944,7 @@
     },
     "posture": {
      "$in": [
-      "lying flat face-down"
+      "plank"
      ]
     },
     "hands": {
@@ -3766,7 +3984,8 @@
      "lying flat face-up",
      "incline face-up",
      "incline face-down",
-     "decline face-up"
+     "decline face-up",
+     "lying flat face-down"
     ]
    }
   },
@@ -3860,7 +4079,7 @@
     },
     "posture": {
      "$in": [
-      "lying flat face-down"
+      "plank"
      ]
     },
     "hands": {
@@ -3897,7 +4116,7 @@
     },
     "posture": {
      "$in": [
-      "lying flat face-down"
+      "plank"
      ]
     },
     "hands": {
@@ -6517,6 +6736,20 @@
    "exclude": {
     "target": [
      "triceps"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "squat"
+     ]
+    }
+   },
+   "exclude": {
+    "target": [
+     "hamstrings"
     ]
    }
   },
@@ -9705,7 +9938,8 @@
      {
       "posture": {
        "$in": [
-        "lying flat face-down"
+        "lying flat face-down",
+        "plank"
        ]
       }
      },
@@ -9778,7 +10012,7 @@
    "when": {
     "posture": {
      "$in": [
-      "lying flat face-down"
+      "plank"
      ]
     },
     "hands": {
@@ -10662,22 +10896,7 @@
      "$in": [
       "abduction"
      ]
-    },
-    "$or": [
-     {
-      "handle_way": {
-       "$exists": false
-      }
-     },
-     {
-      "handle_way": {
-       "$exists": true,
-       "$nin": [
-        "down at a decline"
-       ]
-      }
-     }
-    ]
+    }
    },
    "exclude": {
     "relative_direction": [
@@ -12485,6 +12704,7 @@
       "decline face-up",
       "lying flat face-down",
       "incline face-down",
+      "plank",
       "side-lying",
       "upside down"
      ]
@@ -12906,6 +13126,37 @@
    "exclude": {
     "posture": [
      "upside down"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$exists": true,
+     "$nin": [
+      "press",
+      "hold",
+      "row",
+      "pullover",
+      "crunch",
+      "extension",
+      "fly",
+      "shrug",
+      "rotation",
+      "raise",
+      "climb",
+      "jump",
+      "walk",
+      "run",
+      "abduction",
+      "reverse fly",
+      "stretch"
+     ]
+    }
+   },
+   "exclude": {
+    "posture": [
+     "plank"
     ]
    }
   },
@@ -14825,17 +15076,6 @@
  ],
  "one_rule": [
   [
-   327,
-   328,
-   329,
-   330,
-   331,
-   332,
-   333,
-   334,
-   335,
-   336,
-   337,
    338,
    339,
    340,
@@ -14886,7 +15126,18 @@
    385,
    386,
    387,
-   388
+   388,
+   389,
+   390,
+   391,
+   392,
+   393,
+   394,
+   395,
+   396,
+   397,
+   398,
+   399
   ]
  ],
  "renamed": {
@@ -15151,7 +15402,7 @@
       "hinge"
      ]
     },
-    "says": "hip hinge",
+    "says": "deadlift",
     "at": "noun"
    },
    {
@@ -15611,6 +15862,32 @@
      "words": "out behind you"
     }
    ]
+  },
+  {
+   "of": "laterality",
+   "when": {
+    "movement": {
+     "$exists": true
+    }
+   },
+   "answers": [
+    {
+     "value": "bilateral",
+     "words": "both together"
+    },
+    {
+     "value": "unilateral",
+     "words": "one side at a time"
+    },
+    {
+     "value": "alternating",
+     "words": "alternating sides"
+    },
+    {
+     "value": "independent",
+     "words": "each on its own lever"
+    }
+   ]
   }
  ],
  "help": [
@@ -15730,7 +16007,11 @@
     },
     {
      "value": "lying flat face-down",
-     "says": "On your front, as on a lying leg curl; a push-up counts too."
+     "says": "On your front, resting on a bench or the floor, as on a lying leg curl."
+    },
+    {
+     "value": "plank",
+     "says": "Held up on hands or forearms and toes, body straight, as on a push-up or plank."
     },
     {
      "value": "incline face-up",
