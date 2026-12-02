@@ -1,7 +1,7 @@
 {
  "format": "661b09cf48",
- "version": "10.102",
- "date": "2026-11-28",
+ "version": "10.103",
+ "date": "2026-12-02",
  "attributes": [
   {
    "key": "movement",
@@ -363,7 +363,7 @@
   {
    "key": "mover",
    "ask": "What travels, the load or the body?",
-   "label": "moves",
+   "label": "what travels",
    "about": "What travels, the body or the load: closed or open chain",
    "values": [
     "load",
@@ -648,7 +648,7 @@
   {
    "key": "travel",
    "ask": "In place, or covering ground?",
-   "label": "travel",
+   "label": "covers ground",
    "about": "Whether you end where you started or cover ground",
    "values": [
     "in place",
@@ -883,7 +883,10 @@
    "joints",
    "load_source",
    "machine_type",
+   "cable_attachment",
+   "load_position",
    "relative_direction",
+   "mover",
    "posture",
    "support",
    "handle_way",
@@ -962,6 +965,9 @@
    "joints",
    "load_source",
    "machine_type",
+   "cable_attachment",
+   "load_position",
+   "mover",
    "posture",
    "support",
    "handle_way",
@@ -1047,7 +1053,10 @@
    "joints",
    "load_source",
    "machine_type",
+   "cable_attachment",
+   "load_position",
    "relative_direction",
+   "mover",
    "posture",
    "support",
    "handle_way",
@@ -1127,7 +1136,10 @@
    "joints",
    "load_source",
    "machine_type",
+   "cable_attachment",
+   "load_position",
    "relative_direction",
+   "mover",
    "posture",
    "support",
    "handle_way",
@@ -1216,6 +1228,7 @@
    "cable_attachment",
    "load_position",
    "relative_direction",
+   "mover",
    "posture",
    "support",
    "bench_angle",
@@ -1998,6 +2011,12 @@
       "pin-loaded",
       "plate-loaded"
      ]
+    },
+    "load_source": {
+     "$exists": true,
+     "$nin": [
+      "body weight"
+     ]
     }
    },
    "offer": [
@@ -2455,6 +2474,56 @@
    "exclude": {
     "relative_direction": [
      "forward"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "row"
+     ]
+    },
+    "handle_way": {
+     "$exists": true
+    }
+   },
+   "exclude": {
+    "mover": [
+     "body"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "row"
+     ]
+    },
+    "mover": {
+     "$in": [
+      "body"
+     ]
+    }
+   },
+   "exclude": {
+    "relative_direction": [
+     "incline"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "row"
+     ]
+    }
+   },
+   "exclude": {
+    "relative_direction": [
+     "lateral"
     ]
    }
   },
@@ -11090,16 +11159,33 @@
       "row"
      ]
     },
-    "relative_direction": {
-     "$in": [
-      "vertical"
-     ]
-    },
+    "$and": [
+     {
+      "$or": [
+       {
+        "machine_type": {
+         "$exists": false
+        }
+       },
+       {
+        "machine_type": {
+         "$exists": true,
+         "$nin": [
+          "rower"
+         ]
+        }
+       }
+      ]
+     }
+    ],
     "shoulder_action": {
      "$in": [
       "adduction",
       "extension"
      ]
+    },
+    "target": {
+     "$exists": true
     }
    },
    "fill": {
@@ -15076,9 +15162,6 @@
  ],
  "one_rule": [
   [
-   338,
-   339,
-   340,
    341,
    342,
    343,
@@ -15137,7 +15220,10 @@
    396,
    397,
    398,
-   399
+   399,
+   400,
+   401,
+   402
   ]
  ],
  "renamed": {
@@ -15717,29 +15803,55 @@
      "$in": [
       "row"
      ]
+    },
+    "mover": {
+     "$in": [
+      "body"
+     ]
     }
    },
-   "ask": "Which way do you pull?",
+   "ask": "Which way does your body travel?",
    "answers": [
     {
      "value": "vertical",
-     "words": "straight down, from overhead"
-    },
-    {
-     "value": "decline",
-     "words": "down and in, from high"
+     "words": "straight up, head first"
     },
     {
      "value": "horizontal",
-     "words": "straight in, from in front"
+     "words": "up, chest first"
+    },
+    {
+     "value": "decline",
+     "words": "up and leaning back"
+    }
+   ]
+  },
+  {
+   "of": "relative_direction",
+   "when": {
+    "movement": {
+     "$in": [
+      "row"
+     ]
+    }
+   },
+   "ask": "Which way do your hands travel relative to your body?",
+   "answers": [
+    {
+     "value": "vertical",
+     "words": "straight down"
+    },
+    {
+     "value": "decline",
+     "words": "down and toward you"
+    },
+    {
+     "value": "horizontal",
+     "words": "straight toward you"
     },
     {
      "value": "incline",
-     "words": "up and in, from low"
-    },
-    {
-     "value": "lateral",
-     "words": "in, from your side"
+     "words": "up and toward you"
     }
    ]
   },
@@ -15758,7 +15870,7 @@
      ]
     }
    },
-   "ask": "Which way do you press?",
+   "ask": "Which way do your hands travel relative to your body?",
    "answers": [
     {
      "value": "vertical",
