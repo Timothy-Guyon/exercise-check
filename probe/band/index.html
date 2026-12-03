@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<title>Band probe</title>
+<style>
+html,body{margin:0;height:100%;font:17px/1.4 -apple-system,system-ui,sans-serif;background:#fff;color:#1d1d1f}
+body{overflow:hidden}
+#root{display:flex;flex-direction:column;height:100%}
+.screen{flex:1;display:flex;flex-direction:column;min-height:0}
+.scroll{flex:1;overflow-y:auto;min-height:0}
+.log .scroll{display:flex;flex-direction:column-reverse}
+.day{background:#f2f2f7;border-radius:20px;margin:14px 16px;padding:14px 10px}
+.day b{display:flex;justify-content:space-between;padding:0 10px 8px}
+.card{background:#fff;border-radius:12px;padding:14px 20px;margin:8px 0;display:flex;justify-content:space-between}
+.bar{display:flex;justify-content:space-around;border-top:1px solid #ddd;padding:12px}
+.bar button{font:inherit;border:0;background:none;color:#888;padding:8px 16px}
+.bar button.on{color:#5f2d91;font-weight:600}
+#say{font:13px ui-monospace,Menlo,monospace;color:#555;padding:6px 16px}
+nav a{margin-right:14px;font-size:15px}
+/* B: the screen not in front keeps its box, under the one in front, unseen */
+html.stack #stage{position:relative;flex:1;min-height:0}
+html.stack #stage>.screen{position:absolute;inset:0}
+html.stack .hidden{visibility:hidden}
+/* A: the screen not in front is taken out, as React's Activity does */
+html.none .hidden{display:none!important}
+html.none #stage{display:flex;flex-direction:column;flex:1;min-height:0}
+</style></head><body>
+<div id="root">
+  <div id="say"></div>
+  <div id="stage">
+    <div class="screen feed hidden" id="feed"><div class="scroll" id="feedScroll"><nav class="day"><a href="./">A. Like 11.76</a><a href="./#stack">B. Kept under</a><a href="./#fresh">C. Like 11.75</a></nav></div></div>
+    <div class="screen log" id="log"><div class="scroll"><div id="logInner"></div></div></div>
+  </div>
+  <div class="bar"><button id="tLog" class="on">Log</button><button id="tFeed">Feed</button></div>
+</div>
+<script>
+const mode=location.hash==='#stack'?'stack':location.hash==='#fresh'?'fresh':'none';document.documentElement.classList.add(mode);
+addEventListener('hashchange',()=>location.reload());
+document.getElementById('say').textContent={none:'A. Like 11.76: the screen not in front is taken out',stack:'B. Kept under: the screen not in front stays, unseen',fresh:'C. Like 11.75: the Feed is drawn fresh each time'}[mode];
+const names=['Hammer curl 2','Face Pull','Plate Loaded Independent-Arm High Row','Bench Press','Barbell row','Calf press 2','Squat 2','Seated Leg Curl','Leg extension 3','Single-arm cable reverse fly'];
+const days=n=>{let h='';for(let d=0;d<n;d++){const k=3+(d*7)%6;h+=`<div class="day"><b><span>Day ${n-d}</span><span>${k*2} sets</span></b>`;for(let i=0;i<k;i++)h+=`<div class="card"><span>${names[(d+i)%names.length]}</span><span style="color:#888">${1+(i%3)} sets</span></div>`;h+='</div>'}return h};
+const feedScroll=document.getElementById('feedScroll');const nav=feedScroll.innerHTML;
+const drawFeed=()=>{feedScroll.innerHTML=nav+days(40)};drawFeed();
+document.getElementById('logInner').innerHTML=days(12);
+let feedY=0;feedScroll.addEventListener('scroll',()=>{feedY=feedScroll.scrollTop});
+const show=t=>{document.getElementById('feed').classList.toggle('hidden',t!=='feed');document.getElementById('log').classList.toggle('hidden',t!=='log');
+ document.getElementById('tFeed').classList.toggle('on',t==='feed');document.getElementById('tLog').classList.toggle('on',t==='log');
+ if(mode==='fresh'&&t==='feed'){drawFeed();feedScroll.scrollTop=feedY}};
+if(mode==='fresh'){document.documentElement.classList.add('none')}
+document.getElementById('tLog').onclick=()=>show('log');document.getElementById('tFeed').onclick=()=>show('feed');
+</script>
+</body></html>
