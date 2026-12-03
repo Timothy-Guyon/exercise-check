@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>Keyboard probe</title>
+<style>
+html,body{margin:0;height:100%;font:16px/1.4 -apple-system,system-ui,sans-serif;background:#fff;color:#1d1d1f}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;background:#f4eefb}
+#out{flex:1;overflow:auto;padding:16px;font:14px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap}
+#foot{background:#5f2d91;color:#fff;padding:12px 16px}
+input{width:100%;box-sizing:border-box;font-size:17px;padding:10px;border-radius:10px;border:0}
+h1{font-size:18px;margin:0 0 8px}
+</style></head><body>
+<div id="app">
+<div id="out"><h1>Keyboard probe</h1>Tap the box at the bottom, wait two seconds, then take a screenshot. This page asks the browser to shrink the page for the keyboard.
+
+</div>
+<div id="foot"><input id="box" placeholder="Tap here" aria-label="Probe box"></div>
+</div>
+<script>
+const out=document.getElementById('out'),box=document.getElementById('box'),v=window.visualViewport,t0=performance.now();let start=0;
+const now=()=>`page ${innerHeight}  visible ${v?Math.round(v.height):'?'}  pan ${v?Math.round(v.offsetTop):'?'}  scroll ${Math.round(scrollY)}  foot top ${Math.round(document.getElementById('foot').getBoundingClientRect().top)}`;
+const line=(why)=>{out.append(`${String(Math.round(performance.now()-(start||t0))).padStart(5)} ms  ${why.padEnd(7)} ${now()}\n`)};
+line('start');
+box.addEventListener('focus',()=>{start=performance.now();out.append('\n— tapped —\n');line('focus');const id=setInterval(()=>line('every'),100);setTimeout(()=>{clearInterval(id);out.append(`\nAfter 2 s: the page ${innerHeight<screen.height-200?'SHRANK':'did NOT shrink'} for the keyboard.\n`);out.scrollTop=out.scrollHeight},2000)});
+addEventListener('resize',()=>line('page'));v&&v.addEventListener('resize',()=>line('visible'));v&&v.addEventListener('scroll',()=>line('pan'));
+</script>
+</body></html>
