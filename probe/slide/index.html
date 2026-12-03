@@ -22,17 +22,17 @@ nav a{margin-right:14px}
   <div id="head"><span>‹ Back</span><b id="which"></b><span>Close</span></div>
   <div id="say"></div>
   <div id="mid">
-    <nav class="box"><a href="./">A. Like the app</a><a href="./#free">B. Free page</a><a href="./#lock">C. Locked</a><a href="./#long">D. Like the app, long list</a></nav>
+    <nav class="box"><a href="./">A. Like the app</a><a href="./#free">B. Free page</a><a href="./#lock">C. Locked</a><a href="./#long">D. Like the app, long list</a><a href="./#freelong">E. Free page, long list</a><a href="./#locklong">F. Locked, long list</a></nav>
     <div class="box"><div style="color:#888;margin-bottom:8px">NAMES</div><input id="name" placeholder="1. Tap here (like the name box)"></div>
     <div class="box" id="rows"></div>
   </div>
   <div id="foot"><input id="w" inputmode="decimal" placeholder="2. Then here (like Weight)"><input inputmode="decimal" placeholder="Reps"></div>
 </div>
 <script>
-const mode=location.hash==='#lock'?'lock':location.hash==='#free'?'free':location.hash==='#long'?'long':'app';document.documentElement.classList.add(mode);
+const h=location.hash.slice(1);const mode=['lock','free','long','freelong','locklong'].includes(h)?h:'app';const long=mode.endsWith('long');document.documentElement.classList.add(mode==='freelong'?'free':mode==='locklong'?'lock':mode);
 addEventListener('hashchange',()=>location.reload());
-document.getElementById('which').textContent={app:'A. Like the app',free:'B. Free page',lock:'C. Locked',long:'D. Long list'}[mode];
-const rows=document.getElementById('rows');for(const n of (mode==='long'?[1,2,3,4]:[1]).flatMap(()=>['Movement','Kind','Load','Machine','Joints','Shoulder','Grip','Posture','Support']))rows.insertAdjacentHTML('beforeend',`<div class="row"><span>${n}</span><span>…</span></div>`);
+document.getElementById('which').textContent={app:'A. Like the app',free:'B. Free page',lock:'C. Locked',long:'D. Long list',freelong:'E. Free, long list',locklong:'F. Locked, long list'}[mode];
+const rows=document.getElementById('rows');for(const n of (long?[1,2,3,4]:[1]).flatMap(()=>['Movement','Kind','Load','Machine','Joints','Shoulder','Grip','Posture','Support']))rows.insertAdjacentHTML('beforeend',`<div class="row"><span>${n}</span><span>…</span></div>`);
 const v=window.visualViewport,say=document.getElementById('say');const most={};let at='';
 const read=()=>{const pan=v?Math.round(v.offsetTop):0;const sc=Math.round(scrollY);if(at)most[at]=Math.max(most[at]||0,pan,sc);say.textContent=`slid now ${Math.max(pan,sc)} · most: box 1 ${most.name??'–'} · box 2 ${most.w??'–'}`};
 read();v&&v.addEventListener('scroll',read);v&&v.addEventListener('resize',read);addEventListener('scroll',read);
