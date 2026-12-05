@@ -14,7 +14,7 @@ export const TABLES = {
 // to a description is not among them: it is kept as written, since a record need not hold the sitting a thing came from.
 export const REFS = [['sets', 'exercise', 'exercises'], ['descriptions', 'exercise', 'exercises'], ['moves', 'from_exercise', 'exercises'], ['moves', 'to_exercise', 'exercises'],
     ['move_sets', 'set_id', 'sets'], ['move_sets', 'move', 'moves'], ['edits', 'exercise', 'exercises'], ['edits', 'merge_from', 'exercises'], ['edits', 'merge_into', 'exercises'], ['offers', 'exercise', 'exercises'],
-    ['exercise_merges', 'exercise', 'exercises'], ['exercise_merges', 'into_exercise', 'exercises'], ['exercise_answers', 'exercise', 'exercises'], ['exercise_answers', 'answer_set', 'answer_sets'],
+    ['exercise_merges', 'exercise', 'exercises'], ['exercise_merges', 'into_exercise', 'exercises'], ['exercise_answers', 'exercise', 'exercises'], ['exercise_answers', 'answer_set', 'answer_sets'], ['exercise_answers', 'removed', 'answer_sets'],
     ['exercise_was', 'exercise', 'exercises'], ['exercise_was', 'answer_set', 'answer_sets'], ['edits', 'before', 'answer_sets'], ['edits', 'after', 'answer_sets'],
     ['description_answers', 'answer_set', 'answer_sets'], ['description_answers', 'description', 'descriptions'], ['answer_set_answers', 'answer_set', 'answer_sets'],
     ['taps', 'trail', 'trails'], ['trail_marks', 'trail', 'trails'], ['edits', 'trail', 'trails'], ['descriptions', 'trail', 'trails'], ['moves', 'trail', 'trails'],
@@ -97,20 +97,23 @@ export function rowsOf(s) {
             muscle_tapped: orNull(e.muscleTapped), rule: orNull(e.rule), rule_held: has(e, 'rule') });
         // The answers it holds now, and which of them a rule filled. A later change is a later row.
         const at = answersAt(e);
-        rows.push({ table: 'exercise_answers', exercise: e.id, at, answer_set: answerSet(rows, sets, e.coords) });
+        // `removed` (piece 2): what the lifter took off, an answer set; null on an Exercise saved before piece 2.
+        rows.push({ table: 'exercise_answers', exercise: e.id, at, answer_set: answerSet(rows, sets, e.coords), removed: e.removed ? answerSet(rows, sets, e.removed) : null });
         e.derived.forEach((question, n) => rows.push({ table: 'exercise_filled', exercise: e.id, at, n, question }));
         // Its answers as first stored, kept the first time a re-read line changes them (engine.ts, renamedExercise).
         if (e.was !== undefined)
             rows.push({ table: 'exercise_was', exercise: e.id, answer_set: answerSet(rows, sets, e.was) });
-        // No build since 10.81 merges two Exercises; a record made before may hold one.
-        if (e.mergedInto !== undefined)
-            rows.push({ table: 'exercise_merges', exercise: e.id, into_exercise: e.mergedInto });
         // The name it shows: the lifter's typed one, and the one the app gave and wrote down (name-rows.md).
         if (e.name)
             rows.push({ table: 'exercise_names', exercise: e.id, shown_at: e.name.t, name: e.name.text, source: 'own', told: null });
         if (e.shown)
             rows.push({ table: 'exercise_names', exercise: e.id, shown_at: e.shown.t, name: e.shown.text, source: e.shown.from, told: e.shown.told ?? null });
     }
+    // No build since 10.81 merges two Exercises; the desk does (rewrite.ts, `MERGES`), and a record made before may hold
+    // one. After every Exercise, since the one merged into may be the later made.
+    for (const e of s.exercises)
+        if (e.mergedInto !== undefined)
+            rows.push({ table: 'exercise_merges', exercise: e.id, into_exercise: e.mergedInto });
     // Every Exercise before any Edit, since a merge names two.
     for (const e of s.exercises)
         for (const x of e.edits || []) {
@@ -156,7 +159,7 @@ export function rowsOf(s) {
         values.forEach((value, n) => rows.push({ table: 'added_values', question, value, n }));
     }
     for (const a of s.additions)
-        rows.push({ table: 'additions', at: a.t, description: a.descriptionId, question: a.attr, value: orNull(a.value), ask: orNull(a.ask) });
+        rows.push({ table: 'additions', at: a.t, description: a.descriptionId, question: a.attr, value: orNull(a.value), ask: orNull(a.ask), under: orNull(a.under) });
     return rows;
 }
 // ---- Back: the record the rows say. Each array is put in the order the merge keeps (record.ts, `sorted`).
@@ -262,6 +265,8 @@ export function stateOf(rows, blank, partial = false) {
         const e = { id, coords: coordsOf(now.answer_set), derived: byN((filledOf.get(id) || []).filter((f) => f.at === now.at)).map((f) => String(f.question)), createdAt: r.created_at, descriptionId: r.description ?? '' };
         put(e, 'moveId', r.move);
         put(e, 'muscleTapped', r.muscle_tapped);
+        if (now.removed !== null && now.removed !== undefined)
+            e.removed = coordsOf(now.removed);
         if (r.rule_held)
             e.rule = r.rule;
         const edits = [...(editsOf.get(id) || [])].sort((x, y) => String(x.at).localeCompare(String(y.at)) || String(x.id).localeCompare(String(y.id)));
@@ -326,7 +331,7 @@ export function stateOf(rows, blank, partial = false) {
             values[q].push(String(r.value));
     }
     const attributes = byN(of(rows, 'added_questions')).map((r) => ({ key: String(r.question), ask: String(r.ask) }));
-    const additions = [...of(rows, 'additions')].sort((x, y) => String(x.at).localeCompare(String(y.at)) || String(x.description).localeCompare(String(y.description)) || String(x.question).localeCompare(String(y.question))).map((r) => { const a = { t: r.at, descriptionId: r.description, attr: r.question }; put(a, 'value', r.value); put(a, 'ask', r.ask); return a; });
+    const additions = [...of(rows, 'additions')].sort((x, y) => String(x.at).localeCompare(String(y.at)) || String(x.description).localeCompare(String(y.description)) || String(x.question).localeCompare(String(y.question))).map((r) => { const a = { t: r.at, descriptionId: r.description, attr: r.question }; put(a, 'value', r.value); put(a, 'ask', r.ask); put(a, 'under', r.under); return a; });
     const s = { ...blank, exercises, descriptions, sets, values, attributes, additions, moves, offers };
     s.moves.sort((a, b) => a.t.localeCompare(b.t));
     s.offers.sort((a, b) => a.t.localeCompare(b.t));

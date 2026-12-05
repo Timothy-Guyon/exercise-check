@@ -1,7 +1,7 @@
 {
- "format": "661b09cf48",
- "version": "10.104",
- "date": "2026-12-04",
+ "format": "35e2704461",
+ "version": "10.105",
+ "date": "2026-12-05",
  "attributes": [
   {
    "key": "movement",
@@ -728,7 +728,10 @@
     "calves"
    ],
    "multi": true,
-   "filled": false
+   "filled": false,
+   "one": "target",
+   "filter_label": "muscles",
+   "in_names": false
   },
   {
    "key": "synergists",
@@ -782,7 +785,10 @@
     "calves"
    ],
    "multi": true,
-   "filled": true
+   "filled": true,
+   "one": "synergist",
+   "on_card": false,
+   "in_names": false
   },
   {
    "key": "stabilizers",
@@ -836,7 +842,10 @@
     "calves"
    ],
    "multi": true,
-   "filled": true
+   "filled": true,
+   "one": "stabilizer",
+   "on_card": false,
+   "in_names": false
   }
  ],
  "after": {
@@ -18565,52 +18574,6 @@
    }
   }
  ],
- "muscles": [
-  "upper body",
-  "neck",
-  "neck flexors",
-  "neck extensors",
-  "shoulders",
-  "delts",
-  "front delts",
-  "side delts",
-  "rear delts",
-  "rotator cuff",
-  "arms",
-  "upper arms",
-  "biceps",
-  "brachialis",
-  "triceps",
-  "forearms",
-  "brachioradialis",
-  "wrist flexors",
-  "wrist extensors",
-  "chest",
-  "upper chest",
-  "lower chest",
-  "serratus",
-  "back",
-  "traps",
-  "upper back",
-  "lats",
-  "lower back",
-  "core",
-  "abs",
-  "obliques",
-  "lower body",
-  "hips",
-  "hip flexors",
-  "abductors",
-  "glutes",
-  "thighs",
-  "quads",
-  "adductors",
-  "hamstrings",
-  "lower legs",
-  "tibialis",
-  "peroneals",
-  "calves"
- ],
  "relations": [
   {
    "questions": [
@@ -19909,5 +19872,10 @@
     }
    ]
   }
- ]
+ ],
+ "starts": {
+  "option_order": "key",
+  "filter_order": "key",
+  "tree_opening": "recent"
+ }
 }
