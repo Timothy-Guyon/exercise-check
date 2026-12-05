@@ -1,6 +1,6 @@
 {
  "format": "35e2704461",
- "version": "10.111",
+ "version": "10.112",
  "date": "2026-12-05",
  "attributes": [
   {
@@ -6195,6 +6195,47 @@
    "fill": {
     "braced": [
      "hips"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "squat"
+     ]
+    },
+    "load_source": {
+     "$exists": true,
+     "$in": [
+      "barbell"
+     ],
+     "$nin": [
+      "machine"
+     ]
+    },
+    "$or": [
+     {
+      "support": {
+       "$exists": false
+      }
+     },
+     {
+      "support": {
+       "$exists": true,
+       "$nin": [
+        "bench or seat"
+       ]
+      }
+     }
+    ],
+    "braced": {
+     "$exists": false
+    }
+   },
+   "fill": {
+    "posture": [
+     "standing"
     ]
    }
   },
@@ -19085,6 +19126,72 @@
    "when": {
     "movement": {
      "$in": [
+      "pull-up"
+     ]
+    }
+   },
+   "default": {
+    "grip": [
+     "overhand"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "press"
+     ]
+    },
+    "posture": {
+     "$in": [
+      "lying flat face-up"
+     ]
+    },
+    "load_source": {
+     "$exists": true,
+     "$in": [
+      "barbell"
+     ],
+     "$nin": [
+      "dumbbell",
+      "machine"
+     ]
+    }
+   },
+   "default": {
+    "grip": [
+     "overhand"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "hinge"
+     ]
+    },
+    "load_source": {
+     "$exists": true,
+     "$in": [
+      "barbell"
+     ],
+     "$nin": [
+      "machine"
+     ]
+    }
+   },
+   "default": {
+    "load_position": [
+     "hands"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
       "press",
       "fly"
      ]
@@ -19621,7 +19728,6 @@
  ],
  "one_rule": [
   [
-   521,
    522,
    523,
    524,
@@ -19682,7 +19788,8 @@
    579,
    580,
    581,
-   582
+   582,
+   583
   ]
  ],
  "renamed": {
