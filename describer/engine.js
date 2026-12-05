@@ -67,7 +67,8 @@ export const renamedTap = (t) => {
     const attr = t.attr && renamedKey(t.attr);
     const v = t.value;
     return { ...t, kind: t.kind === 'find' ? 'describe' : t.kind, ...(attr ? { attr } : {}), ...(t.matched ? { matched: t.matched.map(renamedKey) } : {}),
-        ...(attr && v !== undefined && VALUE_RENAMED.has(attr) ? { value: Array.isArray(v) ? v.map((x) => renamedValue(attr, x)) : renamedValue(attr, v) } : {}) };
+        ...(attr && v !== undefined && VALUE_RENAMED.has(attr) ? { value: Array.isArray(v) ? v.map((x) => renamedValue(attr, x)) : renamedValue(attr, v) } : {}),
+        ...(attr && t.removed && VALUE_RENAMED.has(attr) ? { removed: t.removed.map((x) => renamedValue(attr, x)) } : {}) };
 };
 // A re-read (reread.md): a saved exercise's whole answers read as today's, where the Key's `reread` lines say one old
 // word has become several, so a rename can't carry it. The answers are read through `renamed` first; then every line is
@@ -108,6 +109,7 @@ export function readAnswers(c) {
 export const renamedExercise = (e) => {
     const read = readAnswers(e.coords);
     return renamedId({ ...e, coords: read.answers, derived: (e.derived || []).map(renamedKey).filter((k) => !read.decided.includes(k)),
+        ...(e.removed && { removed: renamedCoords(e.removed) }),
         ...(read.decided.length && !e.was && { was: e.coords }),
         ...(e.edits && { edits: e.edits.map((x) => renamedId({ ...x, before: readAnswers(x.before).answers, after: readAnswers(x.after).answers, taps: (x.taps || []).map(renamedTap) })) }) });
 };
@@ -166,12 +168,15 @@ export const valuesMeet = (vs, terms) => {
         && ($elemMatch === undefined || vs.some((v) => valueMeets(v, $elemMatch)));
 };
 let RELATED = new Map();
+let ATTR = new Map();
 // Under question q: the answer and every answer under it, at any depth; and every answer above it. An answer in no
 // tree, a typed one or any answer of a question with none, is a set of one with nothing above it.
 export const within = (q, a) => RELATED.get(q)?.within.get(a) ?? new Set([a]);
 export const above = (q, a) => RELATED.get(q)?.above.get(a) ?? new Set();
 // The answers directly under one, in order: none where q's answers form no tree.
 export const childrenOf = (q, a) => RELATED.get(q)?.children[a] ?? [];
+// Whether an answer draws as a parent though it shows no children: a root of a relation whose every root is a parent.
+export const rootParent = (q, a) => !!RELATED.get(q)?.every_root_parent && above(q, a).size === 0;
 // Counts upward (the founder, 2026-10-31 20:35 UTC): a question's answer is read as its answers and every answer above
 // them, so a condition on back meets lats, and one on lats never meets back. Those above come in no promised order.
 export const upward = (q, vs) => {
@@ -183,6 +188,9 @@ export const nearOf = (q, a, b) => a !== b && (within(q, a).has(b) || within(q, 
 // Whether answer a under q and answer b under r can't both be selected, by the Key's relations: the same answer under
 // two questions of one list, or, where the list says never both, an answer and one above or below it.
 export const cantBoth = (q, a, r, b) => {
+    // A list that takes one answer holds one (tap rule step two, one-engine.md): two of its answers can't both be selected.
+    if (q === r && a !== b && !isMulti(q) && answersOf(q).length === 1)
+        return true;
     const rel = RELATED.get(q);
     if (!rel || rel !== RELATED.get(r))
         return false;
@@ -201,24 +209,24 @@ export const matches = (coords, c) => Object.entries(c).every(([k, x]) => x === 
 // Bound by holdKey from the held Key's lines.
 export let offered;
 export const canAsk = (coords, k) => !offered.has(k) || KEY.lines.some((l) => (l.offer || []).includes(k) && matches(coords, l.when));
-// The synergists and stabilizers (version 8): filled by lines, and answered on the muscle question's screen, where an
-// answer wins. No rule or line keys on them, and a card shows the target only: the target is the
-// muscle the timed path shows. On that screen a tap moves a muscle one step along target, synergist, stabilizer, then
-// off again, so a muscle holds one role at a time (version 10.3, the founder's 16:21 UTC ask, "tapping moves the
-// muscle through this loop"); until then the two were questions of their own under "more". Their names are ExRx's
-// since version 10.4; until then lead, assist and stabilize.
-export const ROLES = ['synergists', 'stabilizers'];
-export const isRole = (k) => ROLES.includes(k);
-export const MUSCLE_ROLES = ['target', ...ROLES];
-// Each role's word for one muscle, as the hint says them, for the count of the muscles a rule leaves only some roles
-// (version 10.39, joint-filter.md; until 10.72 also the label over their group).
-export const ROLE_WORDS = { target: 'target', synergists: 'synergist', stabilizers: 'stabilizer' };
 // The attributes a question answers: the questions that share its list of answers (the muscle question its three),
 // every other question its own.
 export const answersOf = (k) => RELATED.get(k)?.questions ?? [k];
+// A filter's lists and words, read from the Key (tap rule step two, piece 3; until then MUSCLE_ROLES, ROLES, isRole and
+// ROLE_WORDS named the muscle filter's three lists here): the filter a list belongs to, its first list; whether a
+// filter has several lists; a list's options; a list's word for one option; a filter's label on its line and a card;
+// whether a card shows a list; whether a name's set of answers holds it. A list the Key doesn't say otherwise of shows
+// on a card and counts in names.
+export const filterOf = (k) => answersOf(k)[0];
+export const severalLists = (k) => answersOf(k).length > 1;
+export const optionsOf = (k) => ATTR.get(k)?.values ?? [];
+export const oneWord = (k) => ATTR.get(k)?.one ?? k;
+export const filterLabel = (k) => ATTR.get(filterOf(k))?.filter_label;
+export const onCard = (k) => ATTR.get(k)?.on_card !== false;
+export const inNames = (k) => ATTR.get(k)?.in_names !== false;
 // A muscle holds one role at a time, the one the lifter's last tap gave it (version 10.37, one-role.md): a role a tap
-// touched is answered, emptied or not, so a fill taken off stays off; any other question is answered by a value.
-export const answeredIn = (own, k) => (MUSCLE_ROLES.includes(k) ? own[k] !== undefined : has(own, k));
+// touched is answered, emptied or not, so a fill removed stays off; any other question is answered by a value.
+export const answeredIn = (own, k) => (severalLists(k) ? own[k] !== undefined : has(own, k));
 // A question has a line in the Description when it holds a value, the lifter's or a rule's; the muscle question counts
 // a synergist or stabilizer only from the lifter's own answers, since a rule's draw no line (version 10.52, the Technical
 // Advisor's review of the row's muscle lines). The Queue's bands, Next, Keep and a struck line's unskip all read it, so a
@@ -227,6 +235,51 @@ export const hasLine = (view, own, k) => has(view, k) || answersOf(k).some((r) =
 // Whether answer x under k can't be selected with an answer the lifter's own answers hold (cantBoth), which a fill of k
 // then leaves out: the same muscle in another role (version 10.37), a muscle above or below one in any role (10.70).
 export const cantJoin = (own, k, x) => answersOf(k).some((r) => (own[r] || []).some((v) => cantBoth(k, x, r, v)));
+export function tapOption(own, filter, option, way = {}) {
+    const t = way.removed;
+    const view = withFills(own, t);
+    const names = answersOf(filter);
+    const lists = Object.fromEntries(names.map((k) => [k, t ? view.coords[k] || [] : own[k] || (view.filled.includes(k) ? view.coords[k] || [] : [])]));
+    // Transitional, for the old standalone finder (root App.tsx) and tap-check.ts's frozen path alone: without `removed`,
+    // once taps have left every list of a filter of several lists empty, the next tap starts the filter over ("Fill again").
+    const restart = !t && names.length > 1 && names.every((k) => !lists[k].length) && names.some((k) => answeredIn(own, k));
+    const heldIn = names.find((k) => lists[k].includes(option));
+    let into;
+    if (names.length === 1)
+        into = way.toggles && heldIn ? undefined : filter;
+    else if (way.want !== undefined)
+        into = heldIn === way.want ? undefined : way.want;
+    else {
+        const open = way.open ?? names;
+        const steps = [...names.filter((k) => open.includes(k)), ...names.filter((k) => !open.includes(k))];
+        const blocked = names.some((k) => lists[k].some((v) => v !== option && cantBoth(k, v, steps[0], option)));
+        into = blocked ? steps[0] : steps[(heldIn === undefined ? -1 : steps.indexOf(heldIn)) + 1];
+    }
+    const next = {};
+    for (const k of names) {
+        const kept = lists[k].filter((v) => v !== option && !(into !== undefined && cantBoth(into, option, k, v)));
+        next[k] = k === into ? [...kept, option] : kept;
+    }
+    if (!t) {
+        const changed = names.filter((k) => JSON.stringify(next[k]) !== JSON.stringify(lists[k]) || (k === into && !own[k]));
+        return { lists: next, changed, into, restart, picks: {}, removed: {} };
+    }
+    const picks = {};
+    for (const k of names) {
+        const p = (own[k] || []).filter((v) => next[k].includes(v));
+        picks[k] = k === into && !p.includes(option) ? [...p, option] : p;
+    }
+    const g = names[0];
+    const off = new Set([...(t[g] || []), ...names.flatMap((k) => lists[k].filter((v) => !next[k].includes(v)))]);
+    if (into !== undefined)
+        off.delete(option);
+    const removed = { ...t, [g]: [...off] };
+    const changed = names.filter((k) => JSON.stringify(picks[k]) !== JSON.stringify(own[k] || []) || JSON.stringify(next[k]) !== JSON.stringify(lists[k]));
+    return { lists: next, changed, into, restart, picks, removed };
+}
+// Whether a tap on an option moves the finder on by itself (the founder's idea, step two): every other option of its
+// filter is one it can't be selected beside, as in a filter that takes one answer.
+export const movesOn = (filter, option, options) => answersOf(filter).length === 1 && options.every((v) => v === option || cantBoth(filter, option, filter, v));
 // The table's fill lines, applied forward to what was answered: a line whose condition holds fills what is still
 // unanswered, until nothing changes (version 2: a curl with the elbow ticked fills the elbow's action, flexion).
 // An answer always wins over a fill: under "more" a filled question can be answered, and a role fill leaves out a
@@ -234,16 +287,75 @@ export const cantJoin = (own, k, x) => answersOf(k).some((r) => (own[r] || []).s
 // A fill can hold several values (version 3), a sideways lunge's hip adduction and extension, and the fills of a
 // question that takes several answers add up (version 10.9, writing-rules.md, law 7: a row's elbow and its
 // shoulder); a question that takes one keeps its first fill, and the build refuses two lines that disagree.
-export function withFills(own) {
-    const { coords, filled } = fillsOf(own);
-    return { coords, filled };
+export function withFills(own, removed) {
+    const { coords, filled, fills } = fillsOf(own, removed);
+    return { coords, filled, fills };
+}
+// The old-record reader (tap rule step two, piece 2; the Technical Advisor's spec, 4 Dec): a record from before piece 2
+// holds no "removed", so every question it answered, an emptied role too, is read as taking off whatever the held
+// Key fills there that its answer lacks. Compromise (T96): the Key in use back then is not held. Read through it, the
+// fills beside the picks are the fills the old record showed (0 differences over the check's bases, each muscle in
+// each role and each role emptied).
+export function removedOf(own) {
+    const picks = Object.fromEntries(Object.entries(own).filter(([, v]) => v.length));
+    const all = fillsOf(picks, {}).coords;
+    const off = {};
+    for (const k of Object.keys(own)) {
+        if (!answeredIn(own, k))
+            continue;
+        const o = (all[k] || []).filter((x) => !(own[k] || []).includes(x));
+        const g = answersOf(k)[0];
+        if (o.length)
+            off[g] = [...new Set([...(off[g] || []), ...o])];
+    }
+    return off;
+}
+// A saved Exercise read back as a description's picks and removed lists (piece 2), for an edit or a describe again:
+// the answers of the questions the rules did not fill are the picks, less any value the rules give beside the rest.
+// An Exercise from before piece 2 had its removed lists written by the desk (`rewrite.ts removed`, at the ship, the
+// founder's "add em"); one holding none has none removed. Compromise (T96): an Exercise holds a
+// filter's picks and fills in one list, so they are told apart here; the shape it bends from stores the picks apart.
+// Its cost: on reopening, a pick the rules also give leaves once its rule stops giving it.
+export function heldOf(ex) {
+    const derived = ex.derived || [];
+    const own = Object.fromEntries(Object.entries(ex.coords).filter(([k, vs]) => !derived.includes(k) && (vs.length > 0 || severalLists(k))));
+    const removed = ex.removed ?? {};
+    const picks = Object.fromEntries(Object.entries(own).filter(([, vs]) => vs.length));
+    for (const k of Object.keys(picks)) {
+        if (!isMulti(k))
+            continue;
+        for (const v of [...picks[k]]) {
+            const less = { ...picks, [k]: picks[k].filter((x) => x !== v) };
+            if (!less[k].length)
+                delete less[k];
+            if ((withFills(less, removed).coords[k] || []).includes(v))
+                picks[k] = picks[k].filter((x) => x !== v);
+        }
+        if (!picks[k].length)
+            delete picks[k];
+    }
+    return { picks, removed };
+}
+// A landed description read as picks and removed lists (piece 2): its answers less the emptied lists, and per filter
+// the removed list its last answer tap carried; a trail from before piece 2 carries none and is read through
+// removedOf. Compromise (T96): a describe-again or edit trail starts from its Exercise's lists, which are not read here,
+// so a filter it never tapped reads none removed.
+export function heldAt(d, own = d.answers ?? answersAt(d)) {
+    const picks = Object.fromEntries(Object.entries(own).filter(([, vs]) => Array.isArray(vs) && vs.length));
+    const marked = d.taps.filter((t) => t.removed && t.attr);
+    if (!marked.length)
+        return { picks, removed: removedOf(own) };
+    const removed = {};
+    for (const t of marked)
+        removed[answersOf(t.attr)[0]] = t.removed;
+    return { picks, removed };
 }
 // A muscle carried over from a fill follows the rules, with an answer for each role it leaves or rejoins, and a muscle
 // the lifter tapped stays where the tap put it (version 10.47, the Design Advisor's check of 10.45, the founder's "Take
 // it off", 2026-10-17 20:07:37 UTC; 10.45 waited for the last muscle the lifter tapped to go). It leaves its role as soon
 // as no rule gives it there, staying in `copied` while out, and comes back while a rule gives it again and no role holds
 // it, as the carried list did on 10.46: a flat press's chest moved out of the target takes the triceps with it at once,
-// a new target brings them back underlined, chest taken off still empties every role so the next tap starts the
+// a new target brings them back underlined, chest removed still empties every role so the next tap starts the
 // question over as on 10.42, a restart's roles starting from no carried muscle, and no record holds a helper nobody
 // tapped and no rule gives (one-role.md). Since version 10.48 it follows them after any change to the description's
 // answers, a tap, a typed value or a Back, not only a muscle tap: on 10.47 a press's elbow unticked after "Which
@@ -255,6 +367,27 @@ export function withFills(own) {
 // and none allows now loses its answer, with a `left` tap, and the rules run again on what is left, until nothing
 // else leaves. A pick made where no line allowed the question stays, marked on its own tap (law 4), since it never
 // applied before the write either.
+// After a change, with what was removed held (piece 2): an answer whose question no longer applies leaves, and
+// nothing else moves, since the fills are read again beside the picks every time (the founder's "every change
+// re-evaluates the rules"). `before` is the description before the change, with its own removed lists.
+export function followPicks(own, removed, t, before, beforeOff) {
+    const coords = { ...own };
+    const taps = [];
+    const left = [];
+    const applies = (c, off, k) => canAsk(withFills(c, off).coords, k);
+    for (let gone = true; gone;) {
+        gone = false;
+        for (const k of Object.keys(coords)) {
+            if (!has(coords, k) || applies(coords, removed, k) || !applies(before, beforeOff, k))
+                continue;
+            delete coords[k];
+            left.push(k);
+            gone = true;
+            taps.push({ t, kind: 'left', attr: k });
+        }
+    }
+    return { coords, left, taps };
+}
 export function follow(own, copied, t, before) {
     const coords = { ...own };
     const marks = { ...copied };
@@ -273,11 +406,11 @@ export function follow(own, copied, t, before) {
             taps.push({ t, kind: 'left', attr: k });
         }
     }
-    for (const k of MUSCLE_ROLES) {
+    for (const k of KEY.attributes.map((a) => a.key).filter(severalLists)) {
         if (!marks[k]?.length || !coords[k])
             continue;
         const given = withFills(Object.fromEntries(Object.entries(coords).filter(([x]) => x !== k))).coords[k] || [];
-        const held = MUSCLE_ROLES.flatMap((r) => coords[r] || []);
+        const held = answersOf(k).flatMap((r) => coords[r] || []);
         const back = marks[k].filter((v) => !held.includes(v) && !cantJoin(coords, k, v) && given.includes(v));
         const kept = [...coords[k].filter((v) => !marks[k].includes(v) || given.includes(v)), ...back];
         if (kept.length === coords[k].length && !back.length)
@@ -287,9 +420,15 @@ export function follow(own, copied, t, before) {
     }
     return { coords, copied: marks, left, taps };
 }
-export function fillsOf(own) {
+// `removed` (tap rule step two, piece 2; one-engine.md): given, the fills sit beside the lifter's picks on a filter of
+// several answers, never on one the lifter took off, and `fills` holds what the rules added; without it the record is
+// read as before piece 2, where any answer of the lifter's, an emptied role too, closed the question to the rules.
+export function fillsOf(own, removed) {
     const coords = { ...own };
     const filled = [];
+    const fills = {};
+    const closed = (k) => (removed ? has(own, k) && !isMulti(k) : answeredIn(own, k));
+    const off = (k, x) => !!removed && (removed[answersOf(k)[0]] || []).includes(x);
     const by = {};
     const fired = [];
     const apply = () => {
@@ -298,15 +437,16 @@ export function fillsOf(own) {
             if (!l.fill || !matches(coords, l.when))
                 return;
             for (const [k, v = []] of Object.entries(l.fill)) {
-                if (answeredIn(own, k) || (has(coords, k) && !isMulti(k)))
+                if (closed(k) || (has(coords, k) && !isMulti(k)))
                     continue;
-                const add = v.filter((x) => !(coords[k] || []).includes(x) && !cantJoin(own, k, x));
+                const add = v.filter((x) => !(coords[k] || []).includes(x) && !cantJoin(own, k, x) && !off(k, x));
                 if (!add.length)
                     continue;
                 coords[k] = [...(coords[k] || []), ...add];
-                if (!filled.includes(k))
-                    filled.push(k);
+                fills[k] = [...(fills[k] || []), ...add];
                 changed = true;
+                if (!filled.includes(k) && !(removed && has(own, k)))
+                    filled.push(k);
                 if (by[k] === undefined)
                     by[k] = at;
                 const f = fired.find((x) => x.at === at) || fired[fired.push({ at, added: {} }) - 1];
@@ -317,7 +457,7 @@ export function fillsOf(own) {
     };
     while (apply())
         ;
-    return { coords, filled, by, fired };
+    return { coords, filled, fills, by, fired };
 }
 // The other line kinds, read on the answers with their fills. A skipped question is not asked; an excluded answer is
 // not offered in the questions asked (version 4). A revealed question is asked though no rule keys on it; a required
@@ -425,10 +565,35 @@ export function placesOf(own, fills, order) {
     }
     return places;
 }
-export function queueOf(own, asked, keys, inOrder) {
+export const RUNGS = {
+    // The Key's waits: a filter waits while a filter whose lines could fill or reveal it is still to come.
+    waits: { words: 'what could fill a filter first', plain: 'A filter waits until the filters that could fill it are answered', score: (k, w) => ((KEY.after[k] || []).some((p) => p !== k && w.left.has(p)) ? 1 : 0) },
+    // The Key's order lines are scored in `queueOf`, where the lines on are known: a later filter of a line waits for the
+    // earlier ones, and the first takes the line's best place on the rungs below.
+    order: { words: "the Key's fixed pairs", plain: "Filters the Key keeps together come in their fixed order", score: () => 0 },
+    // The filter the newest pick revealed or required.
+    newest: { words: 'what your last pick opened', plain: 'The filter your last pick opened comes next', score: (k, w) => { const p = w.place(k); return Number.isFinite(p) ? -p : Infinity; } },
+    key: { words: "the Key's list", plain: "Anything still tied goes in the Key's list order", score: (k) => { const i = KEY.attributes.findIndex((a) => a.key === k); return i < 0 ? KEY.attributes.length : i; } },
+};
+// Every filter order is a rung too, ranking by its own list (made once per move by the app, rule 16).
+const orderRung = (name) => ({ words: FILTER_ORDERS[name]?.words ?? name, score: (k, w) => { const i = (w.firsts[name] || []).indexOf(k); return i < 0 ? Infinity : i; } });
+// The Key's own ladder: the rules' rungs first, the Key's list last.
+export const TODAY = ['waits', 'order', 'newest', 'key'];
+// A ladder's rungs from what a description's first tap saved: the rungs themselves, or (before Log 11.70) one filter
+// order's name, which stood between the rules and the newest place.
+export function ladderOf(value) {
+    if (Array.isArray(value))
+        return value.filter((r) => typeof r === 'string');
+    if (typeof value === 'string' && value && value !== 'key')
+        return ['waits', 'order', value, 'newest', 'key'];
+    return TODAY;
+}
+export function queueOf(own, asked, keys, answeredIn, ladder = TODAY, firsts = {}, removed) {
+    const rungs = ladder.includes('key') ? ladder : [...ladder, 'key'];
+    const rungOf = (r) => RUNGS[r] ?? orderRung(r);
     const ticking = (k) => isMulti(answersOf(k)[0]) && !asked.includes(answersOf(k)[0]);
     const settled = Object.fromEntries(Object.entries(own).filter(([k]) => !ticking(k)));
-    const fills = fillsOf(settled);
+    const fills = fillsOf(settled, removed);
     const { coords, filled } = fills;
     // The movement too comes from a line (version 10.22, the founder's 20:54 UTC "this sounds like The Finder owning
     // something that should be owned by and expressed in rules"): the Key's first line asks it wherever a description has none,
@@ -447,31 +612,43 @@ export function queueOf(own, asked, keys, inOrder) {
     // with the knee ticked.
     const askedFor = (k) => (isMulti(k) ? asked.includes(k) || fx.skip.includes(k) : answered(k));
     const asks = [...fx.reveal, ...fx.require].filter((k, i, a) => a.indexOf(k) === i && !askedFor(k) && canAsk(coords, k));
-    const places = placesOf(settled, fills, inOrder);
+    const places = placesOf(settled, fills, answeredIn);
     const on = KEY.lines.filter((l) => matches(coords, l.when));
     const read = (l) => Math.max(OLDEST, ...conditionKeys(l.when).filter((q) => has(coords, q) && places[q] !== undefined).map((q) => places[q]));
     const placeOf = (k) => Math.min(...on.filter((l) => (l.reveal || []).includes(k) || (l.require || []).includes(k)).map(read));
-    const order = (k) => { const i = KEY.attributes.findIndex((a) => a.key === k); return i < 0 ? KEY.attributes.length : i; };
-    // The walk (version 10.23): a question waits while another in play comes before it. The build refuses a circle, so
-    // one is always ready.
+    // The walk (version 10.23): a question waits while another in play comes before it. The build settles every circle
+    // by the Key's list (circles-settled.md), so `after` never holds one and one is always ready.
+    // The walk (version 10.23, a ladder since Log 11.70): each step takes the filter scoring lowest down the ladder.
+    const take = (left, place, lines) => {
+        const walk = { left, place, firsts };
+        const at = rungs.indexOf('order');
+        const score = (k, r) => (r === 'order' ? (lines.some((l) => l.indexOf(k) > 0) ? 1 : 0) : rungOf(r).score(k, walk));
+        const scores = (k) => rungs.map((r, i) => { const l = at >= 0 && i > at ? lines.find((x) => x[0] === k) : undefined; return l ? Math.min(...l.map((m) => score(m, r))) : score(k, r); });
+        const all = [...left].map((k) => [k, scores(k)]);
+        all.sort((a, b) => { for (let i = 0; i < a[1].length; i++)
+            if (a[1][i] !== b[1][i])
+                return a[1][i] - b[1][i]; return 0; });
+        return all[0][0];
+    };
     const out = [];
     for (const left = new Set(asks); left.size;) {
-        const ready = [...left].filter((q) => ![...left].some((p) => p !== q && KEY.after[q].includes(p))).sort((a, b) => placeOf(b) - placeOf(a) || order(a) - order(b));
-        const q = ready[0] ?? [...left][0];
+        const lines = fx.order.map((o) => o.filter((k) => left.has(k))).filter((o) => o.length > 1);
+        const q = take(left, placeOf, lines);
         out.push(q);
         left.delete(q);
-    }
-    for (const o of fx.order) {
-        const at = out.flatMap((k, i) => (o.includes(k) ? [i] : []));
-        const named = o.filter((k) => out.includes(k));
-        at.forEach((i, n) => { out[i] = named[n]; });
     }
     // The synergists and stabilizers are answered with the muscle (version 10.3), so they have no line of their own.
     // Since version 10.52 a question is answered here when it has its line in the Description (hasLine): a row's biceps
     // fill as a synergist before the target, and read as its answer they took the question off every band, with no line
     // to bring it back, while Save set still waited for the target (the Technical Advisor's review of 10.52's lines).
     const valued = (k) => hasLine(coords, settled, k);
-    const rest = keys.filter((k, i) => keys.indexOf(k) === i && !isRole(k) && !valued(k) && !out.includes(k)).sort((a, b) => order(a) - order(b));
+    const unsorted = keys.filter((k, i) => keys.indexOf(k) === i && filterOf(k) === k && !valued(k) && !out.includes(k));
+    // The filters only offered take the same ladder, with no waits, lines or place: one sort, since nothing waits.
+    const none = new Set();
+    const restScores = new Map(unsorted.map((k) => [k, rungs.map((r) => (r === 'order' ? 0 : rungOf(r).score(k, { left: none, place: () => Infinity, firsts })))]));
+    const rest = [...unsorted].sort((a, b) => { const x = restScores.get(a), y = restScores.get(b); for (let i = 0; i < x.length; i++)
+        if (x[i] !== y[i])
+            return x[i] - y[i]; return 0; });
     const outside = rest.filter((k) => !canAsk(coords, k));
     const struck = rest.filter((k) => !outside.includes(k) && (asked.includes(k) || fx.skip.includes(k))).map((k) => ({ k, hidden: !asked.includes(k) }));
     const also = rest.filter((k) => !outside.includes(k) && !struck.some((s) => s.k === k));
@@ -485,19 +662,20 @@ export function coordKey(coords) {
 }
 // What Save stores from a description's answers: the answers with their fills, the kind, and the target from the
 // rule that fires when none was tapped; the derived are the attributes the description did not answer itself.
-export function stored(own) {
-    const view = withFills(own);
-    return { coords: { ...view.coords }, derived: [...view.filled] };
+export function stored(own, removed) {
+    const view = withFills(own, removed);
+    return { coords: { ...view.coords }, derived: [...view.filled], ...(removed ? { removed: pruneOff(removed) } : {}) };
 }
+const pruneOff = (t) => Object.fromEntries(Object.entries(t).filter(([, vs]) => vs.length));
 // An edit's coordinates (version 10.6): stored as a description's Save stores them, an answer cleared in the edit left out,
-// except a muscle role, kept empty so a fill taken off stays off on the next edit (version 10.37); a value the
-// Exercise had derived stays marked derived while the edit leaves it as it was.
-export function edited(ex, own) {
-    const s = stored(own);
-    const coords = Object.fromEntries(Object.entries(s.coords).filter(([k, vs]) => vs.length || MUSCLE_ROLES.includes(k)));
+// except, before piece 2, a muscle role, kept empty so a fill removed stays off on the next edit (version 10.37; since
+// piece 2 `removed` keeps it off); a value the Exercise had derived stays marked derived while the edit leaves it as it was.
+export function edited(ex, own, removed) {
+    const s = stored(own, removed);
+    const coords = Object.fromEntries(Object.entries(s.coords).filter(([k, vs]) => vs.length || (!removed && severalLists(k))));
     const unchanged = (k) => coordKey({ [k]: ex.coords[k] || [] }) === coordKey({ [k]: coords[k] || [] });
     const derived = [...ex.derived.filter((k) => has(coords, k) && unchanged(k)), ...s.derived.filter((k) => has(coords, k))];
-    return { coords, derived: [...new Set(derived)] };
+    return { coords, derived: [...new Set(derived)], ...(s.removed ? { removed: s.removed } : {}) };
 }
 // What a card or a set line shows: every attribute with its value, in the Key's attribute order (version 10.23; until
 // then the target first, then the movement, by this code); of the muscles, the target only (version 8). Each line of a
@@ -506,7 +684,7 @@ export function edited(ex, own) {
 export function cardValues(coords, added) {
     const out = [];
     for (const k of allKeys(added)) {
-        if (!has(coords, k) || isRole(k))
+        if (!has(coords, k) || !onCard(k))
             continue;
         if (k === 'activity_type')
             continue;
@@ -516,10 +694,10 @@ export function cardValues(coords, added) {
 }
 // A line's label and the words after its answer, the Description's and a card's (version 10.64, the founder's words of
 // 2026-10-28 13:27:06 UTC, "it should say which "muscles: quads as target"", and their "Same", 13:38:09 UTC; the Design
-// Advisor's 2.5, rules-bet/ahead/motion/): a question's label is the Key's; a muscle role's row reads "muscles", a word
-// of the app (the founder's "App word", 16:21:36 UTC), then the muscles and the role, its word for one muscle and the
-// Key's own label for several, which for the target is "target" itself.
-export const lineParts = (k, n, added) => MUSCLE_ROLES.includes(k) ? { label: 'muscles', role: ` as ${n === 1 ? ROLE_WORDS[k] : labelOf(k, added)}` } : { label: labelOf(k, added), role: '' };
+// Advisor's 2.5, rules-bet/ahead/motion/): a question's label is the Key's; a list of a filter of several reads the
+// filter's `filter_label`, "muscles" (an app word until piece 3 moved it into the Key), then the muscles and the list,
+// its `one` word for one muscle and the Key's own label for several, which for the target is "target" itself.
+export const lineParts = (k, n, added) => severalLists(k) ? { label: filterLabel(k) ?? labelOf(filterOf(k), added), role: ` as ${n === 1 ? oneWord(k) : labelOf(k, added)}` } : { label: labelOf(k, added), role: '' };
 // Since names step 2b (name-rulings.md) the name is the expert's list's: the one name of the smallest passed sets that
 // hold the Exercise's stored answers, fills included. Several names among them give none, so the built name shows and
 // the review queue holds the item. No list held is an empty list. Hoisted, since the rulings sit below.
@@ -612,7 +790,7 @@ export function aliases(live, ownOf) {
             const others = group.filter((o) => o !== e);
             found: for (const q of keys)
                 for (const v of e.coords[q] || []) {
-                    if (MUSCLE_ROLES.includes(q) || others.some((o) => (o.coords[q] || []).includes(v)) || !plain(q, v) || taken.has(plain(q, v).toLowerCase()))
+                    if (!inNames(q) || others.some((o) => (o.coords[q] || []).includes(v)) || !plain(q, v) || taken.has(plain(q, v).toLowerCase()))
                         continue;
                     told.set(e.id, plain(q, v));
                     break found;
@@ -663,7 +841,206 @@ export function helpOn(k, coords) {
     const worded = new Set((wordingOn(k, coords)?.answers || []).map((a) => a.value));
     return { says: h.says, answers: Object.fromEntries((h.answers || []).filter((a) => !worded.has(a.value)).map((a) => [a.value, a.says])) };
 }
-// Values in the order askedOn shows them; a value it does not list keeps its place after them.
+// The filters of a list an option may still be selected in: those no rule hides it from.
+export const openTo = (filter, view, option) => {
+    const hides = effectsOf(view).exclude;
+    return answersOf(filter).filter((k) => !(hides[k] || []).includes(option));
+};
+// `view` is the description with its fills; `values` the filter's options in the order asked here; `defaults` the
+// pre-picked options; `want` the filter of the list a tap would select into. A list asked as several drops an option
+// hidden from every one of them even when selected; any other filter keeps a selected option a rule hides. The two
+// differ as the screen's two branches did before this (log-finder-feed.md), kept as they were and named, not unified.
+export function shownOptions(filter, view, crossed, values, defaults, want) {
+    const lists = answersOf(filter);
+    const several = lists.length > 1;
+    const hides = effectsOf(view).exclude;
+    const open = (v) => lists.filter((k) => !(hides[k] || []).includes(v));
+    const held = (v) => lists.findIndex((k) => (view[k] || []).includes(v));
+    const shown = several ? values.filter((v) => open(v).length > 0) : values.filter((v) => !(hides[filter] || []).includes(v) || held(v) >= 0);
+    const has = new Set(shown);
+    const kids = new Map(shown.map((v) => [v, childrenOf(filter, v).filter((c) => has.has(c))]));
+    const parents = new Map(shown.map((v) => [v, shown.filter((p) => kids.get(p).includes(v))]));
+    const inside = (v, seen = new Set()) => kids.get(v).filter((c) => !seen.has(c) && !!seen.add(c)).reduce((n, c) => n + (held(c) >= 0 ? 1 : 0) + inside(c, seen), 0);
+    return shown.map((v) => {
+        const selected = held(v);
+        const cross = crossed.includes(v);
+        return { option: v, under: parents.get(v), children: kids.get(v), selected, inside: inside(v),
+            default: defaults.includes(v), shut: several && want !== undefined && selected < 0 && !cross && !open(v).includes(want), crossed: cross };
+    });
+}
+export function inOptionOrder(shown, first) {
+    const place = new Map(first.map((v, i) => [v, i]));
+    const of = new Map(shown.map((o) => [o.option, o]));
+    // A parent takes the best place inside it, so the order's choice is reachable from the first level.
+    const best = (v, seen = new Set()) => {
+        if (seen.has(v))
+            return Infinity;
+        seen.add(v);
+        return Math.min(place.get(v) ?? Infinity, ...(of.get(v)?.children ?? []).map((c) => best(c, seen)));
+    };
+    const sorted = (xs, key) => xs.map((x, i) => [x, i, best(key(x))]).sort((a, b) => a[2] - b[2] || a[1] - b[1]).map(([x]) => x);
+    return sorted(shown, (o) => o.option).map((o) => ({ ...o, children: sorted(o.children, (c) => c), first: place.get(o.option) ?? -1 }));
+}
+// The lifter's own picks on a landed description, in today's words.
+const ownOf = (d) => readAnswers(d.answers ?? answersAt(d)).answers;
+const tally = (shown, lists, sets, least = 1) => {
+    const n = new Map();
+    for (const c of sets)
+        for (const v of new Set(lists.flatMap((k) => c[k] || [])))
+            n.set(v, (n.get(v) || 0) + 1);
+    return shown.map((o) => o.option).filter((v) => (n.get(v) || 0) >= least).map((v, i) => [v, i]).sort((a, b) => n.get(b[0]) - n.get(a[0]) || a[1] - b[1]).map(([v]) => v);
+};
+// The saved exercises that hold every option picked by hand on the other filters.
+const fitting = (past, lists, own) => {
+    const picked = Object.fromEntries(Object.entries(own).filter(([k, v]) => !lists.includes(k) && v.length > 0));
+    return past.exercises.filter((e) => !e.mergedInto && Object.entries(picked).every(([k, vs]) => vs.every((v) => (e.coords[k] || []).includes(v)))).map((e) => e.coords);
+};
+// Whether a condition can still come true: a filter not yet answered meets any terms; a $nor fails only on a part that
+// already holds with every filter it names answered.
+const canStill = (view, c) => Object.entries(c).every(([k, x]) => x === undefined ? true
+    : !Array.isArray(x) ? !has(view, k) || valuesMeet(upward(k, view[k] || []), x)
+        : k === '$and' ? x.every((s) => canStill(view, s))
+            : k === '$or' ? x.some((s) => canStill(view, s))
+                : k === '$nor' ? !x.some((s) => matches(view, s) && conditionKeys(s).every((q) => has(view, q)))
+                    : unreadable(k));
+export const OPTION_ORDERS = {
+    // The Key's order, as the options come: the order says nothing.
+    key: { words: "the Key's order", plain: "Options come in the Key's order, the same every time", make: () => () => [] },
+    // The lifter's own picks on every landed description, two picks at least, most picked first.
+    picked: { words: 'your most picked first', plain: "Options you picked on two or more of your exercises come first, most picked first", make: (past) => {
+            const sets = past.descriptions.filter((d) => d.landedAt).map(ownOf);
+            return (filter, shown) => tally(shown, answersOf(filter), sets, 2);
+        } },
+    // The options picked on the latest landed descriptions, latest first.
+    recent: { words: 'your most recent first', plain: 'Options you picked on your latest exercises come first, latest first', make: (past) => {
+            const sets = past.descriptions.filter((d) => d.landedAt).sort((a, b) => b.landedAt.localeCompare(a.landedAt)).map(ownOf);
+            return (filter, shown) => { const lists = answersOf(filter); const seen = [...new Set(sets.flatMap((c) => lists.flatMap((k) => c[k] || [])))]; return seen.filter((v) => shown.some((o) => o.option === v)); };
+        } },
+    // The options the saved exercises fitting the picks so far hold, most held first.
+    matching: { words: 'on your matching exercises first', plain: 'Options on more of your exercises that match your picks so far come first', make: (past) => (filter, shown, own) => tally(shown, answersOf(filter), fitting(past, answersOf(filter), own)) },
+    // Of those, the option that splits the fitting exercises nearest in half first; one every fitting exercise holds last.
+    narrows: { words: 'narrows your exercises most first', plain: 'The option that splits your matching exercises closest to half comes first, so one tap rules out the most', make: (past) => (filter, shown, own) => {
+            const lists = answersOf(filter);
+            const fit = fitting(past, lists, own);
+            const held = (v) => fit.filter((c) => lists.some((k) => upward(k, c[k] || []).includes(v))).length;
+            return shown.map((o, i) => [o.option, i, held(o.option)]).filter(([, , n]) => n > 0)
+                .sort((a, b) => Math.abs(2 * a[2] - fit.length) - Math.abs(2 * b[2] - fit.length) || a[1] - b[1]).map(([v]) => v);
+        } },
+    // The option whose pick lets the rules fill the most elsewhere first: the rules run once as if each were picked.
+    fills: { words: 'fills the most first', plain: 'The option whose pick lets the rules fill the most on other filters comes first', make: () => (filter, shown, own, view) => {
+            const lists = answersOf(filter);
+            const gain = (v) => {
+                const k = openTo(filter, view, v)[0];
+                if (!k)
+                    return 0;
+                const after = fillsOf({ ...own, [k]: isMulti(k) || lists.length > 1 ? [...(own[k] || []), v] : [v] }).coords;
+                return Object.entries(after).filter(([q]) => !lists.includes(q)).reduce((n, [q, vs]) => n + vs.filter((x) => !(view[q] || []).includes(x)).length, 0);
+            };
+            return shown.filter((o) => o.selected < 0 && !o.crossed).map((o, i) => [o.option, i, gain(o.option)]).filter(([, , n]) => n > 0)
+                .sort((a, b) => b[2] - a[2] || a[1] - b[1]).map(([v]) => v);
+        } },
+    // The options a fill rule names whose condition can still come true on the picks so far, in the Key's order.
+    could: { words: 'rules could still fill first', plain: 'Options a rule could still fill from your picks so far come first', make: () => (filter, shown, _own, view) => {
+            const lists = answersOf(filter);
+            const named = new Set(KEY.lines.filter((l) => l.fill && canStill(view, l.when)).flatMap((l) => lists.flatMap((k) => l.fill[k] || [])));
+            return shown.map((o) => o.option).filter((v) => named.has(v));
+        } },
+    // By the words on the pill.
+    az: { words: 'A to Z', plain: 'Options go A to Z by the words on them', make: () => (filter, shown, _own, view) => shown.map((o) => o.option).sort((a, b) => answerWords(filter, a, view).localeCompare(answerWords(filter, b, view))) },
+};
+// The tap a description starts with, naming the option order switched on (the founder's card, 2 Dec 2026: "Yes, save
+// its name"), so a later count can compare orders on real use.
+export const ORDER_TAP = 'option_order';
+const OPEN_TO = 8;
+const openFrom = (order) => (past) => {
+    const ordered = OPTION_ORDERS[order].make(past);
+    return (filter, shown, own, view) => ordered(filter, shown, own, view).slice(0, OPEN_TO);
+};
+export const TREE_OPENINGS = {
+    selected: { words: 'only to what is selected', plain: 'Only the parents of what is selected or pre-picked are open', make: () => () => [] },
+    picked: { words: 'down to your most picked', plain: `Every parent on the way to the ${OPEN_TO} options you picked on the most exercises is open`, make: openFrom('picked') },
+    recent: { words: 'down to your most recent', plain: `Every parent on the way to the ${OPEN_TO} options you picked most recently is open`, make: openFrom('recent') },
+    matching: { words: 'down to your matching exercises', plain: `Every parent on the way to the ${OPEN_TO} options most held by your exercises that match your picks so far is open`, make: openFrom('matching') },
+    could: { words: 'down to what the rules could fill', plain: `Every parent on the way to the first ${OPEN_TO} options a rule could still fill from your picks so far is open`, make: openFrom('could') },
+};
+// The strategy a phone starts on from one list: the name the Key gives while this code holds it, else the list's first,
+// since a Key built beside newer code may name a strategy an older app lacks (the build refuses a name not in the lists).
+export const startOf = (strategies, name) => name !== undefined && name in strategies ? name : Object.keys(strategies)[0];
+// The tap a description starts with, naming the tree opening switched on, as ORDER_TAP names the option order.
+export const OPENING_TAP = 'tree_opening';
+const byCount = (filters, n, least = 1) => filters.map((k, i) => [k, i, n(k)]).filter(([, , c]) => c >= least).sort((a, b) => b[2] - a[2] || a[1] - b[1]).map(([k]) => k);
+const holds = (c, k) => answersOf(k).some((q) => (c[q] || []).length > 0);
+export const FILTER_ORDERS = {
+    // The Key's order: the order says nothing.
+    key: { words: "the Key's order", plain: "Filters come in the Key's list order", make: () => () => [] },
+    // The filters the lifter answered by hand on the most landed descriptions, two at least.
+    picked: { words: 'your most answered first', plain: 'The filters you answer on most of your exercises come first', make: (past) => {
+            const sets = past.descriptions.filter((d) => d.landedAt).map(ownOf);
+            return (filters) => byCount(filters, (k) => sets.filter((c) => holds(c, k)).length, 2);
+        } },
+    // The filters in the order the lifter answered them on the latest landed descriptions.
+    recent: { words: 'your recent order first', plain: 'Filters come in the order you answered them on your latest exercise', make: (past) => {
+            const seen = [];
+            for (const d of past.descriptions.filter((x) => x.landedAt).sort((a, b) => b.landedAt.localeCompare(a.landedAt))) {
+                const own = ownOf(d);
+                for (const k of answerOrder(d.taps, Object.keys(own), KEY.attributes.map((a) => a.key)).map((q) => answersOf(q)[0]))
+                    if (!seen.includes(k))
+                        seen.push(k);
+                if (seen.length)
+                    break;
+            }
+            return (filters) => seen.filter((k) => filters.includes(k));
+        } },
+    // The filters the saved exercises fitting the picks so far hold an option on, most first.
+    matching: { words: 'set on your matching exercises first', plain: 'Filters that more of your matching exercises have an option on come first', make: (past) => (filters, own) => {
+            const fit = fitting(past, [], own);
+            return byCount(filters, (k) => fit.filter((c) => holds(c, k)).length);
+        } },
+    // The filter whose options split the fitting exercises most evenly first: fewest filters to one match.
+    narrows: { words: 'narrows your exercises most first', plain: 'The filter that splits your matching exercises most evenly comes first, so the fewest filters reach one exercise', make: (past) => (filters, own) => {
+            const fit = fitting(past, [], own);
+            if (fit.length < 2)
+                return [];
+            const biggest = (k) => { const n = new Map(); for (const c of fit) {
+                const v = JSON.stringify(answersOf(k).map((q) => [...(c[q] || [])].sort()));
+                n.set(v, (n.get(v) || 0) + 1);
+            } return Math.max(...n.values()); };
+            return filters.map((k, i) => [k, i, biggest(k)]).filter(([, , b]) => b < fit.length).sort((a, b) => a[2] - b[2] || a[1] - b[1]).map(([k]) => k);
+        } },
+    // The filter with an option whose pick lets the rules fill the most elsewhere first: the rules run once per option.
+    fills: { words: 'fills the most first', plain: 'The filter with an option that lets the rules fill the most comes first', make: () => (filters, own, view) => {
+            const now = (c) => Object.values(c).reduce((n, vs) => n + vs.length, 0);
+            const base = now(view);
+            const gain = (k) => Math.max(0, ...(KEY.attributes.find((a) => a.key === k)?.values ?? []).map((v) => now(fillsOf({ ...own, [k]: [v] }).coords) - base - 1));
+            return byCount(filters.filter((k) => answersOf(k).length === 1), gain);
+        } },
+    // The filters a fill rule reads whose condition can still come true, in the Key's order.
+    could: { words: 'rules could still fill from first', plain: 'Filters a rule could still fill from come first', make: () => (filters, _own, view) => {
+            const read = new Set(KEY.lines.filter((l) => l.fill && canStill(view, l.when)).flatMap((l) => conditionKeys(l.when)));
+            return filters.filter((k) => answersOf(k).some((q) => read.has(q)));
+        } },
+    // The filters Save waits for first.
+    needed: { words: 'Save waits for these first', plain: 'Filters Save waits for come first', make: () => (filters, _own, view) => {
+            const need = effectsOf(view).require;
+            return filters.filter((k) => answersOf(k).some((q) => need.includes(q)));
+        } },
+};
+// The ladders the footer steps through (the Technical Advisor: named presets, one line each, so a count compares a
+// closed set). The first is the Key's own; one per filter order stands it between the rules and the newest place, as
+// Log 11.68 did; then the founder's first test (3 Dec: the rules on top, then his most answered) and the one his 94
+// exercises found fastest (order-lab, 3 Dec: narrows above everything, 3.0 filters to a saved exercise against 4.3).
+export const FILTER_LADDERS = {
+    key: { words: "the Key's order", rungs: TODAY },
+    ...Object.fromEntries(Object.entries(FILTER_ORDERS).filter(([n]) => n !== 'key').map(([n, o]) => [n, { words: o.words, rungs: ladderOf(n) }])),
+    rules_picked: { words: 'the rules, then your most answered', rungs: ['waits', 'order', 'newest', 'picked', 'key'] },
+    narrows_top: { words: 'narrows your exercises most, above the rules', rungs: ['narrows', 'waits', 'order', 'newest', 'key'] },
+};
+// A ladder's rungs in plain words, top rung first, for the footer (the founder, 3 Dec 2026: "It would be helpful if each
+// option had a plain explanation").
+export const rungWords = (rungs) => rungs.map((r) => RUNGS[r]?.plain ?? FILTER_ORDERS[r]?.plain ?? r);
+// An option order is a ladder of two rungs: the order's own list on top, the Key's order for every option it leaves.
+export const optionRungWords = (name) => name === 'key' || name === 'az' ? [OPTION_ORDERS[name].plain] : [OPTION_ORDERS[name]?.plain ?? name, "The rest keep the Key's order"];
+export const FILTER_TAP = 'filter_order';
 export function inAskedOrder(k, values, coords) {
     const order = askedOn(k, coords).values;
     const rank = (v) => (order.includes(v) ? order.indexOf(v) : order.length);
@@ -716,13 +1093,13 @@ export function survivorOf(find, id) {
 }
 // Borrowed names (version 10.81, bet 6, the founder's rule of 2026-11-04 00:50 UTC, a name keyed to a description's set
 // of answers, and his picks in /mnt/project-files/bet-6/edit-scope-picks.md). Generic: no question of the Key is named
-// here, only the muscle roles (target, synergists, stabilizers), which never count (his "Leave muscles out", 01:02 UTC). `holdsAll` is the
+// here; a list the Key marks `in_names: false`, the muscle roles, never counts (his "Leave muscles out", 01:02 UTC). `holdsAll` is the
 // test for "inside" and for an offer; Done before's match after the first answer keeps its own test, which compares the target.
-const valuesOf = (c) => Object.entries(c || {}).filter(([k]) => !MUSCLE_ROLES.includes(k)).flatMap(([k, vs]) => (vs || []).map((v) => [k, v]));
+const valuesOf = (c) => Object.entries(c || {}).filter(([k]) => inNames(k)).flatMap(([k, vs]) => (vs || []).map((v) => [k, v]));
 export const holdsAll = (coords, answers) => valuesOf(answers).every(([k, v]) => (coords[k] || []).includes(v));
 // Inside: holds every non-muscle answer of `outer`, and at least one more.
 export const inside = (inner, outer) => holdsAll(inner, outer) && valuesOf(inner).length > valuesOf(outer).length;
-export const ruledKey = (answers) => coordKey(Object.fromEntries(Object.entries(readAnswers(answers).answers).filter(([k, vs]) => !MUSCLE_ROLES.includes(k) && Array.isArray(vs))));
+export const ruledKey = (answers) => coordKey(Object.fromEntries(Object.entries(readAnswers(answers).answers).filter(([k, vs]) => inNames(k) && Array.isArray(vs))));
 export const nameKey = (name) => name.trim().toLowerCase().replace(/\s+/g, ' ');
 let HELD = [];
 let RULINGS = null;
@@ -854,7 +1231,28 @@ export const dayWords = (session) => { const [y, m, d] = session.split('-').map(
 // reads (version 10.23). Until 10.54 a new description moved a key to the end of its answers on each tap and an edit
 // rebuilt the order from the taps, two ways of holding one fact that could disagree. A card's answer held by its Edit
 // (`card_answer`, version 10.62) places its answer as the lifter's, in the order the card's Exercise was answered.
-export const PLACING_KINDS = ['answer', 'other', 'add_question', 'skip', 'card_answer'];
+export const PLACING_KINDS = ['answer', 'other', 'add_question', 'skip', 'card_answer', 'card_skip'];
+// The filters a trail leaves answered "not sure" or "doesn't apply" (log-finder-feed.md, Log 11.57), by the filter's
+// first key: a skip with a reason, or one a saved exercise's Edit carried in (`card_skip`), stands until an answer, a
+// typed value or an unskip on that filter; an `edit` tap starts the trail over, since what the exercise carried follows
+// it as `card_skip` taps. A rule's tap changes nothing here: whether a skipped filter still has no line is the reader's.
+export function skipsIn(taps) {
+    let out = {};
+    for (const tap of taps) {
+        if (tap.kind === 'edit') {
+            out = {};
+            continue;
+        }
+        if (!tap.attr || tap.mark || tap.by === 'rule')
+            continue;
+        const q = answersOf(tap.attr)[0];
+        if ((tap.kind === 'skip' || tap.kind === 'card_skip') && tap.reason)
+            out[q] = tap.reason;
+        else if (['skip', 'unskip', 'other', 'card_answer'].includes(tap.kind) || (tap.kind === 'answer' && (Array.isArray(tap.value) ? tap.value.length > 0 : !!tap.value)))
+            delete out[q];
+    }
+    return out;
+}
 export function answerOrder(taps, present, keyOrder) {
     const at = {};
     taps.forEach((tap, i) => {
@@ -939,7 +1337,7 @@ export function answersAt(d) {
         else if (kind === 'left' && oneScreen)
             delete coords[q];
     }
-    return Object.fromEntries(Object.entries(coords).filter(([k, v]) => MUSCLE_ROLES.includes(k) || (v.length && !(v.length === 1 && v[0] == null))));
+    return Object.fromEntries(Object.entries(coords).filter(([k, v]) => severalLists(k) || (v.length && !(v.length === 1 && v[0] == null))));
 }
 // The Key taken when a description starts (version 10.55, describer/key-without-release.md; the founder's "Build it
 // now", "Each description" and "File on Pages", 2026-10-27): the file the build writes is served beside the app, and a
@@ -950,6 +1348,7 @@ export function answersAt(d) {
 // Key at module level is bound here, or it keeps the old Key's after a swap.
 export function holdKey(k) {
     KEY = k;
+    ATTR = new Map(k.attributes.map((a) => [a.key, a]));
     VERSION = `${k.version} (${k.date})`;
     WORDINGS_OF = new Map();
     for (const w of k.wordings || [])
@@ -959,8 +1358,33 @@ export function holdKey(k) {
     REREAD = k.reread || [];
     offered = new Set(k.lines.flatMap((l) => l.offer || []));
     RULE_OF = new Map(k.one_rule.flatMap((ats, r) => ats.map((at) => [at, r])));
+    relate();
+    RULINGS = null;
+    PASSED = null;
+}
+// The lifter's own options typed under a parent (Log 11.84), held beside the Key: each joins the Key's tree as a child of
+// its parent, in a tree the Key does not mark exhaustive, unless the Key already places the word (the Key's place stands).
+let OWN = [];
+export function holdOwn(additions) { OWN = additions.filter((a) => a.under && a.value); relate(); RULINGS = null; PASSED = null; }
+// Whether a filter's option tree takes the lifter's own options under its parents: one the Key does not mark exhaustive.
+export const ownChildren = (q) => RELATED.get(q)?.exhaustive === false;
+function relate() {
     RELATED = new Map();
-    for (const r of k.relations) {
+    for (const r0 of KEY.relations) {
+        const r = { ...r0, children: Object.fromEntries(Object.entries(r0.children).map(([p, cs]) => [p, [...cs]])) };
+        if (!r.exhaustive) {
+            const placed = new Set(Object.entries(r.children).flatMap(([p, cs]) => [p, ...cs]));
+            for (const a of OWN) {
+                if (!r.questions.includes(a.attr))
+                    continue;
+                const v = renamedValue(a.attr, a.value);
+                const p = renamedValue(a.attr, a.under);
+                if (placed.has(v) || !placed.has(p))
+                    continue;
+                r.children[p] = [...(r.children[p] || []), v];
+                placed.add(v);
+            }
+        }
         const names = [...new Set(Object.entries(r.children).flatMap(([p, cs]) => [p, ...cs]))];
         const down = (a) => [a, ...(r.children[a] || []).flatMap(down)];
         const up = (a) => names.filter((p) => (r.children[p] || []).includes(a)).flatMap((p) => [p, ...up(p)]);
@@ -968,8 +1392,6 @@ export function holdKey(k) {
         for (const q of r.questions)
             RELATED.set(q, held);
     }
-    RULINGS = null;
-    PASSED = null;
 }
 export const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 export const isString = (v) => typeof v === 'string';
@@ -977,7 +1399,9 @@ export const isBoolean = (v) => typeof v === 'boolean';
 export const listOf = (ok) => (v) => Array.isArray(v) && v.every(ok);
 export const mapOf = (ok) => (v) => isObject(v) && Object.values(v).every(ok);
 export const shaped = (shape) => (v) => isObject(v) && Object.entries(shape).every(([f, ok]) => ok(v[f]));
-export const ATTRIBUTE_SHAPE = { key: isString, ask: isString, label: isString, about: isString, values: listOf(isString), multi: isBoolean, filled: isBoolean };
+const maybe = (ok) => (v) => v === undefined || ok(v);
+export const ATTRIBUTE_SHAPE = { key: isString, ask: isString, label: isString, about: isString, values: listOf(isString), multi: isBoolean, filled: isBoolean,
+    one: maybe(isString), filter_label: maybe(isString), on_card: maybe(isBoolean), in_names: maybe(isBoolean) };
 export const CLAIM_SHAPE = {
     fill: mapOf(listOf(isString)), exclude: mapOf(listOf(isString)),
     skip: listOf(isString), reveal: listOf(isString), require: listOf(isString), order: listOf(isString), offer: listOf(isString),
@@ -989,8 +1413,7 @@ export const isDefaultLine = (l) => isObject(l) && isObject(l.when) && Object.ke
 export const KEY_SHAPE = {
     format: isString, version: (v) => isString(v) && /^\d+(\.\d+)*$/.test(v), date: isString,
     attributes: listOf(shaped(ATTRIBUTE_SHAPE)), after: mapOf(listOf(isString)), joints: mapOf(isString), lines: listOf(isLine), defaults: listOf(isDefaultLine),
-    muscles: listOf(isString),
-    relations: listOf(shaped({ questions: listOf(isString), children: mapOf(listOf(isString)), never_both: isBoolean, exhaustive: isBoolean })), one_rule: listOf(listOf((n) => Number.isInteger(n) && n >= 0)),
+    relations: listOf(shaped({ questions: listOf(isString), children: mapOf(listOf(isString)), never_both: isBoolean, exhaustive: isBoolean, every_root_parent: (x) => x === undefined || isBoolean(x), bare_roots: (x) => x === undefined || listOf(isString)(x) })), one_rule: listOf(listOf((n) => Number.isInteger(n) && n >= 0)),
     retired: listOf(shaped({ attr: isString, value: isString })), renamed: mapOf(mapOf(isString)),
     reread: listOf((l) => isObject(l) && isObject(l.when) && (l.set !== undefined || l.clear !== undefined)
         && (l.set === undefined || mapOf(listOf(isString))(l.set)) && (l.clear === undefined || listOf(isString)(l.clear))),
@@ -1000,6 +1423,7 @@ export const KEY_SHAPE = {
     wordings: listOf((w) => isObject(w) && isString(w.of) && isObject(w.when) && (w.ask === undefined || isString(w.ask))
         && (w.answers === undefined || listOf((a) => isObject(a) && isString(a.value) && isString(a.words))(w.answers))),
     // Absent on a Key from before the part (the desk reads one as `--was`); an app takes only a Key of its own format.
+    starts: (s) => s === undefined || (isObject(s) && Object.values(s).every(isString)),
     help: (h) => listOf((x) => isObject(x) && isString(x.of) && isString(x.says)
         && (x.answers === undefined || listOf((a) => isObject(a) && isString(a.value) && isString(a.says))(x.answers)))(h),
 };
@@ -1049,7 +1473,8 @@ export function learned(descriptions) {
             const last = [...d.taps].reverse().find((t) => t.attr === q && !t.mark && ['answer', 'other', 'card_answer', 'back', 'left'].includes(t.kind));
             return !!last && (last.kind === 'answer' || last.kind === 'other') && !last.by;
         }));
-        return { own, view: withFills(own).coords, votes };
+        const held = heldAt(d, own);
+        return { own, view: withFills(held.picks, held.removed).coords, votes };
     });
     const same = (a, b) => JSON.stringify([...(a || [])].sort()) === JSON.stringify([...(b || [])].sort());
     const contradicts = (pv, view, q) => Object.keys(view).some((a) => a !== q && answeredIn(view, a) && answeredIn(pv, a) && !same(pv[a], view[a]));
@@ -1059,7 +1484,7 @@ export function learned(descriptions) {
     return (q, view, given) => {
         // Never on the muscle question, whose role keys step (10.74); the Key's `target` takes several answers, so this
         // guard, not isMulti, keeps it out.
-        if (q === root || MUSCLE_ROLES.includes(q) || !given.length)
+        if (q === root || severalLists(q) || !given.length)
             return null;
         // On a question of several answers the whole set ticked is one vote (version 10.74, the founder's "the default would
         // be that hips, knees, and ankles were the default", 2026-11-03 14:13 UTC): the set ticked most often wins, whole.
@@ -1098,4 +1523,26 @@ export const firstOf = (...ps) => (q, view, given) => {
             return d;
     }
     return null;
+};
+// The default a filter shows (writing-rules.md law 3), read by both apps (the Technical Advisor's finding 9 on Log 11.18):
+// the policy's pick checked against the Key, on what the lifter answered (`own`) and crossed. The screen's own guards (an
+// edit, typed "other…", which filter is open) stay with each app. None when the lifter answered the filter or a role
+// beside it; on a filter of one option that holds a value; where a rule hides the filter or no line allows it; where a
+// pick is hidden, crossed, retired, or mutually exclusive with an option held. A fill is always right, so the default
+// shown is the filled options plus its picks.
+export const defaultShown = (own, crossed, attr, values, given, policy, removed) => {
+    const w = withFills(own, removed), view = w.coords;
+    if (!isMulti(attr) && hasLine(view, own, attr))
+        return null;
+    if (answersOf(attr).some((k) => answeredIn(own, k)))
+        return null;
+    if (effectsOf(view).skip.includes(attr) || !canAsk(view, attr))
+        return null;
+    const d = policy(attr, view, given);
+    if (!d || !d.value.length || d.value.some((v) => (effectsOf(view).exclude[attr] || []).includes(v) || (crossed[attr] || []).includes(v) || !values.includes(v)))
+        return null;
+    if (d.value.some((v) => cantJoin(view, attr, v) || answersOf(attr).some((k) => k !== attr && (view[k] || []).some((x) => x === v || nearOf(k, x, v)))))
+        return null;
+    const kept = w.filled.includes(attr) ? view[attr] || [] : [];
+    return kept.length ? { ...d, value: [...kept, ...d.value.filter((v) => !kept.includes(v))] } : d;
 };
