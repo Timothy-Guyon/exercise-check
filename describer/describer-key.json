@@ -1,6 +1,6 @@
 {
  "format": "35e2704461",
- "version": "10.106",
+ "version": "10.107",
  "date": "2026-12-05",
  "attributes": [
   {
@@ -865,8 +865,12 @@
    "movement",
    "modality",
    "joints",
+   "ankle_action",
    "load_source",
    "machine_type",
+   "bar_type",
+   "cable_attachment",
+   "load_position",
    "posture",
    "support",
    "handle_way",
@@ -880,8 +884,12 @@
    "movement",
    "modality",
    "joints",
+   "ankle_action",
    "load_source",
    "machine_type",
+   "bar_type",
+   "cable_attachment",
+   "load_position",
    "posture",
    "support",
    "handle_way",
@@ -896,18 +904,16 @@
    "joints",
    "load_source",
    "machine_type",
-   "posture",
-   "support",
+   "bar_type",
+   "cable_attachment",
    "handle_way",
-   "hands",
-   "feet",
-   "stance",
-   "laterality"
+   "hands"
   ],
   "shoulder_action": [
    "movement",
    "modality",
    "joints",
+   "ankle_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -986,15 +992,19 @@
    "movement",
    "modality",
    "joints",
+   "ankle_action",
    "load_source",
    "machine_type",
    "bar_type",
-   "cable_attachment"
+   "cable_attachment",
+   "handle_way",
+   "hands"
   ],
   "relative_direction": [
    "movement",
    "modality",
    "joints",
+   "ankle_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1014,6 +1024,7 @@
    "movement",
    "modality",
    "joints",
+   "ankle_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1031,8 +1042,12 @@
    "movement",
    "modality",
    "joints",
+   "ankle_action",
    "load_source",
    "machine_type",
+   "bar_type",
+   "cable_attachment",
+   "load_position",
    "handle_way",
    "hands"
   ],
@@ -1040,8 +1055,12 @@
    "movement",
    "modality",
    "joints",
+   "ankle_action",
    "load_source",
    "machine_type",
+   "bar_type",
+   "cable_attachment",
+   "load_position",
    "posture",
    "handle_way",
    "hands"
@@ -1050,8 +1069,12 @@
    "movement",
    "modality",
    "joints",
+   "ankle_action",
    "load_source",
    "machine_type",
+   "bar_type",
+   "cable_attachment",
+   "load_position",
    "posture",
    "support",
    "handle_way",
@@ -1075,8 +1098,12 @@
    "movement",
    "modality",
    "joints",
+   "ankle_action",
    "load_source",
    "machine_type",
+   "bar_type",
+   "cable_attachment",
+   "load_position",
    "posture",
    "support",
    "handle_way",
@@ -1086,8 +1113,12 @@
    "movement",
    "modality",
    "joints",
+   "ankle_action",
    "load_source",
    "machine_type",
+   "bar_type",
+   "cable_attachment",
+   "load_position",
    "posture",
    "support",
    "handle_way",
@@ -1100,6 +1131,7 @@
    "movement",
    "modality",
    "joints",
+   "ankle_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1120,8 +1152,12 @@
    "movement",
    "modality",
    "joints",
+   "ankle_action",
    "load_source",
    "machine_type",
+   "bar_type",
+   "cable_attachment",
+   "load_position",
    "posture",
    "support",
    "handle_way",
@@ -1132,18 +1168,30 @@
    "movement",
    "modality",
    "joints",
+   "ankle_action",
    "load_source",
    "machine_type",
    "bar_type",
    "cable_attachment",
-   "load_position"
+   "load_position",
+   "posture",
+   "support",
+   "handle_way",
+   "hands",
+   "feet",
+   "stance",
+   "laterality"
   ],
   "knee_bend": [
    "movement",
    "modality",
    "joints",
+   "ankle_action",
    "load_source",
    "machine_type",
+   "bar_type",
+   "cable_attachment",
+   "load_position",
    "posture",
    "support",
    "handle_way",
@@ -1156,6 +1204,7 @@
    "movement",
    "modality",
    "joints",
+   "ankle_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1176,8 +1225,12 @@
    "movement",
    "modality",
    "joints",
+   "ankle_action",
    "load_source",
    "machine_type",
+   "bar_type",
+   "cable_attachment",
+   "load_position",
    "posture",
    "support",
    "handle_way",
@@ -1189,19 +1242,30 @@
    "movement",
    "modality",
    "joints",
+   "ankle_action",
    "load_source",
    "machine_type",
    "bar_type",
    "cable_attachment",
-   "load_position"
+   "load_position",
+   "posture",
+   "support",
+   "handle_way",
+   "hands",
+   "feet",
+   "stance",
+   "laterality"
   ],
   "hand_width": [
    "movement",
    "modality",
    "joints",
+   "ankle_action",
    "load_source",
    "machine_type",
+   "bar_type",
    "cable_attachment",
+   "load_position",
    "posture",
    "support",
    "handle_way",
@@ -1214,6 +1278,7 @@
    "movement",
    "modality",
    "joints",
+   "ankle_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1234,9 +1299,13 @@
    "movement",
    "modality",
    "joints",
+   "ankle_action",
    "elbow_action",
    "load_source",
    "machine_type",
+   "bar_type",
+   "cable_attachment",
+   "load_position",
    "posture",
    "support",
    "handle_way",
@@ -1337,6 +1406,7 @@
    "modality",
    "joints",
    "knee_action",
+   "ankle_action",
    "shoulder_action",
    "elbow_action",
    "load_source",
@@ -5836,6 +5906,222 @@
    "fill": {
     "joints": [
      "knee"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "reverse fly"
+     ]
+    }
+   },
+   "fill": {
+    "relative_direction": [
+     "horizontal"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "pull-up",
+      "pulldown"
+     ]
+    }
+   },
+   "fill": {
+    "elbow_action": [
+     "flexion"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "extension"
+     ]
+    },
+    "joints": {
+     "$in": [
+      "knee"
+     ]
+    },
+    "load_source": {
+     "$in": [
+      "machine"
+     ]
+    }
+   },
+   "fill": {
+    "load_position": [
+     "shins or ankles"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "raise"
+     ]
+    },
+    "ankle_action": {
+     "$in": [
+      "plantar flexion"
+     ]
+    },
+    "posture": {
+     "$in": [
+      "standing"
+     ]
+    }
+   },
+   "fill": {
+    "mover": [
+     "body"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "press"
+     ]
+    },
+    "posture": {
+     "$in": [
+      "lying flat face-up"
+     ]
+    },
+    "$or": [
+     {
+      "load_position": {
+       "$exists": false
+      }
+     },
+     {
+      "load_position": {
+       "$exists": true,
+       "$nin": [
+        "back"
+       ]
+      }
+     }
+    ]
+   },
+   "fill": {
+    "braced": [
+     "back"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "raise"
+     ]
+    },
+    "ankle_action": {
+     "$in": [
+      "plantar flexion"
+     ]
+    },
+    "posture": {
+     "$in": [
+      "standing"
+     ]
+    },
+    "machine_type": {
+     "$in": [
+      "pin-loaded",
+      "plate-loaded"
+     ]
+    }
+   },
+   "fill": {
+    "load_position": [
+     "shoulders"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "raise"
+     ]
+    },
+    "ankle_action": {
+     "$in": [
+      "plantar flexion"
+     ]
+    },
+    "joints": {
+     "$in": [
+      "ankle"
+     ],
+     "$size": 1
+    },
+    "load_position": {
+     "$in": [
+      "thighs"
+     ],
+     "$size": 1
+    },
+    "$or": [
+     {
+      "support": {
+       "$exists": false
+      }
+     },
+     {
+      "support": {
+       "$exists": true,
+       "$nin": [
+        "hanging"
+       ]
+      }
+     }
+    ]
+   },
+   "fill": {
+    "posture": [
+     "seated upright"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "extension"
+     ]
+    },
+    "joints": {
+     "$in": [
+      "elbow"
+     ]
+    },
+    "cable_attachment": {
+     "$in": [
+      "rope"
+     ]
+    },
+    "relative_direction": {
+     "$in": [
+      "vertical"
+     ]
+    }
+   },
+   "fill": {
+    "elbow_path": [
+     "tucked"
     ]
    }
   },
@@ -18260,6 +18546,193 @@
    "when": {
     "movement": {
      "$in": [
+      "extension"
+     ]
+    },
+    "joints": {
+     "$in": [
+      "knee"
+     ]
+    },
+    "machine_type": {
+     "$in": [
+      "pin-loaded",
+      "plate-loaded"
+     ]
+    }
+   },
+   "default": {
+    "posture": [
+     "seated upright"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "raise"
+     ]
+    },
+    "joints": {
+     "$in": [
+      "shoulder"
+     ]
+    },
+    "relative_direction": {
+     "$in": [
+      "lateral"
+     ]
+    },
+    "load_source": {
+     "$in": [
+      "dumbbell"
+     ]
+    }
+   },
+   "default": {
+    "posture": [
+     "standing"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "shrug"
+     ]
+    },
+    "load_source": {
+     "$in": [
+      "dumbbell"
+     ]
+    }
+   },
+   "default": {
+    "posture": [
+     "standing"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "press"
+     ]
+    },
+    "posture": {
+     "$in": [
+      "lying flat face-up"
+     ]
+    }
+   },
+   "default": {
+    "support": [
+     "bench or seat"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "row"
+     ]
+    },
+    "load_source": {
+     "$in": [
+      "barbell"
+     ]
+    }
+   },
+   "default": {
+    "posture": [
+     "bent over"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "press"
+     ]
+    },
+    "machine_type": {
+     "$in": [
+      "pin-loaded",
+      "plate-loaded"
+     ]
+    },
+    "joints": {
+     "$exists": true,
+     "$nin": [
+      "hip",
+      "knee",
+      "ankle"
+     ]
+    }
+   },
+   "default": {
+    "posture": [
+     "seated upright"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "reverse fly"
+     ]
+    },
+    "laterality": {
+     "$in": [
+      "unilateral"
+     ]
+    }
+   },
+   "default": {
+    "grip": [
+     "neutral"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "extension"
+     ]
+    },
+    "joints": {
+     "$in": [
+      "elbow"
+     ]
+    },
+    "machine_type": {
+     "$in": [
+      "cable"
+     ]
+    },
+    "relative_direction": {
+     "$in": [
+      "vertical"
+     ]
+    }
+   },
+   "default": {
+    "elbow_position": [
+     "by your side"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
       "press",
       "fly"
      ]
@@ -18796,14 +19269,6 @@
  ],
  "one_rule": [
   [
-   511,
-   512,
-   513,
-   514,
-   515,
-   516,
-   517,
-   518,
    519,
    520,
    521,
@@ -18857,7 +19322,15 @@
    569,
    570,
    571,
-   572
+   572,
+   573,
+   574,
+   575,
+   576,
+   577,
+   578,
+   579,
+   580
   ]
  ],
  "renamed": {
