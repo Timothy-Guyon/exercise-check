@@ -1,6 +1,6 @@
 {
  "format": "35e2704461",
- "version": "10.108",
+ "version": "10.109",
  "date": "2026-12-05",
  "attributes": [
   {
@@ -18794,6 +18794,100 @@
    "default": {
     "posture": [
      "seated upright"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "curl"
+     ]
+    },
+    "joints": {
+     "$in": [
+      "elbow"
+     ]
+    },
+    "load_source": {
+     "$in": [
+      "dumbbell"
+     ]
+    }
+   },
+   "default": {
+    "posture": [
+     "standing"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "press"
+     ]
+    },
+    "joints": {
+     "$in": [
+      "hip",
+      "knee"
+     ]
+    },
+    "machine_type": {
+     "$in": [
+      "pin-loaded",
+      "plate-loaded"
+     ]
+    }
+   },
+   "default": {
+    "posture": [
+     "seated upright"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "squat"
+     ]
+    },
+    "machine_type": {
+     "$in": [
+      "pin-loaded",
+      "plate-loaded"
+     ]
+    }
+   },
+   "default": {
+    "load_position": [
+     "shoulders"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "row"
+     ]
+    },
+    "machine_type": {
+     "$in": [
+      "plate-loaded"
+     ]
+    },
+    "posture": {
+     "$in": [
+      "seated upright"
+     ]
+    }
+   },
+   "default": {
+    "braced": [
+     "chest"
     ]
    }
   },
