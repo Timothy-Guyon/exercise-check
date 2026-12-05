@@ -1,6 +1,6 @@
 {
  "format": "35e2704461",
- "version": "10.105",
+ "version": "10.106",
  "date": "2026-12-05",
  "attributes": [
   {
@@ -246,10 +246,11 @@
   },
   {
    "key": "machine",
-   "ask": "Which model?",
-   "label": "model",
+   "ask": "Which make and model?",
+   "label": "make and model",
    "about": "The model, only when the title names one",
    "values": [
+    "Arsenal",
     "Arsenal Chest-Supported T-Bar Row",
     "Atlantis",
     "Atlantis Isolateral Incline Chest Press",
@@ -259,6 +260,13 @@
     "Body Masters Hack Squat",
     "Body Masters Pec/Rear Delt",
     "Body Masters Plate Loaded Squat Press",
+    "Cybex",
+    "Cybex Modular Arm Curl",
+    "Cybex Plate Loaded Squat Press",
+    "Dynamic Fitness and Strength",
+    "Hammer Strength",
+    "Hammer Strength Ground Base Squat / High Pull",
+    "Legend Fitness",
     "Life Fitness",
     "Life Fitness Lateral Raise",
     "Life Fitness Leg Extension",
@@ -270,23 +278,15 @@
     "Life Fitness Seated Leg Curl",
     "Life Fitness Standing Calf Raise",
     "Magnum",
-    "Panatta",
-    "Prime Fitness",
-    "Prime Extreme Row",
-    "Prime Fitness Rear Delt Fly",
-    "Arsenal",
-    "Nautilus",
-    "Dynamic Fitness and Strength",
-    "Cybex",
-    "Hammer Strength",
-    "Cybex Plate Loaded Squat Press",
-    "Legend Fitness",
     "Magnum Biangular Lat Row",
     "Matrix",
     "Megamass",
+    "Nautilus",
+    "Panatta",
     "Panatta Super Rowing Machine Circular",
-    "Hammer Strength Ground Base Squat / High Pull",
-    "Cybex Modular Arm Curl"
+    "Prime Fitness",
+    "Prime Extreme Row",
+    "Prime Fitness Rear Delt Fly"
    ],
    "multi": false,
    "filled": false
@@ -5772,6 +5772,77 @@
    "when": {
     "movement": {
      "$in": [
+      "press"
+     ]
+    },
+    "joints": {
+     "$in": [
+      "shoulder",
+      "elbow"
+     ]
+    }
+   },
+   "fill": {
+    "joints": [
+     "shoulder",
+     "elbow"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "press"
+     ]
+    },
+    "joints": {
+     "$in": [
+      "hip",
+      "knee"
+     ]
+    }
+   },
+   "fill": {
+    "joints": [
+     "hip",
+     "knee"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "pull-up",
+      "pulldown"
+     ]
+    }
+   },
+   "fill": {
+    "joints": [
+     "elbow"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "lunge"
+     ]
+    }
+   },
+   "fill": {
+    "joints": [
+     "knee"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
       "row"
      ]
     }
@@ -8800,6 +8871,27 @@
    "reveal": [
     "joints"
    ]
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "squat"
+     ]
+    },
+    "joints": {
+     "$in": [
+      "hip",
+      "knee"
+     ]
+    }
+   },
+   "fill": {
+    "joints": [
+     "hip",
+     "knee"
+    ]
+   }
   },
   {
    "when": {
@@ -18387,21 +18479,6 @@
      "$in": [
       "squat"
      ]
-    }
-   },
-   "default": {
-    "joints": [
-     "hip",
-     "knee"
-    ]
-   }
-  },
-  {
-   "when": {
-    "movement": {
-     "$in": [
-      "squat"
-     ]
     },
     "joints": {
      "$in": [
@@ -18719,11 +18796,6 @@
  ],
  "one_rule": [
   [
-   506,
-   507,
-   508,
-   509,
-   510,
    511,
    512,
    513,
@@ -18780,7 +18852,12 @@
    564,
    565,
    566,
-   567
+   567,
+   568,
+   569,
+   570,
+   571,
+   572
   ]
  ],
  "renamed": {
