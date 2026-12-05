@@ -1,6 +1,6 @@
 {
  "format": "35e2704461",
- "version": "10.110",
+ "version": "10.111",
  "date": "2026-12-05",
  "attributes": [
   {
@@ -5995,7 +5995,8 @@
     },
     "posture": {
      "$in": [
-      "lying flat face-up"
+      "lying flat face-up",
+      "incline face-up"
      ]
     },
     "$or": [
@@ -19024,6 +19025,59 @@
     "braced": [
      "hips",
      "back"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "hinge"
+     ]
+    },
+    "load_source": {
+     "$exists": true,
+     "$in": [
+      "barbell",
+      "dumbbell"
+     ],
+     "$nin": [
+      "machine"
+     ]
+    }
+   },
+   "default": {
+    "posture": [
+     "standing"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "extension"
+     ]
+    },
+    "elbow_action": {
+     "$in": [
+      "extension"
+     ]
+    },
+    "machine_type": {
+     "$in": [
+      "cable"
+     ]
+    },
+    "elbow_position": {
+     "$in": [
+      "overhead"
+     ]
+    }
+   },
+   "default": {
+    "posture": [
+     "standing"
     ]
    }
   },
