@@ -1,6 +1,6 @@
 {
  "format": "35e2704461",
- "version": "10.107",
+ "version": "10.108",
  "date": "2026-12-05",
  "attributes": [
   {
@@ -18726,6 +18726,74 @@
    "default": {
     "elbow_position": [
      "by your side"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "fly"
+     ]
+    },
+    "machine_type": {
+     "$in": [
+      "pin-loaded",
+      "plate-loaded"
+     ]
+    }
+   },
+   "default": {
+    "posture": [
+     "seated upright"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "curl"
+     ]
+    },
+    "joints": {
+     "$in": [
+      "elbow"
+     ]
+    },
+    "braced": {
+     "$in": [
+      "elbows"
+     ]
+    }
+   },
+   "default": {
+    "elbow_position": [
+     "in front"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "curl"
+     ]
+    },
+    "joints": {
+     "$in": [
+      "knee"
+     ]
+    },
+    "machine_type": {
+     "$in": [
+      "pin-loaded"
+     ]
+    }
+   },
+   "default": {
+    "posture": [
+     "seated upright"
     ]
    }
   },
