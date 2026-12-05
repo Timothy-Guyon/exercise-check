@@ -1,6 +1,6 @@
 {
  "format": "35e2704461",
- "version": "10.109",
+ "version": "10.110",
  "date": "2026-12-05",
  "attributes": [
   {
@@ -6122,6 +6122,78 @@
    "fill": {
     "elbow_path": [
      "tucked"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "curl"
+     ]
+    },
+    "joints": {
+     "$in": [
+      "knee"
+     ]
+    },
+    "machine_type": {
+     "$in": [
+      "pin-loaded",
+      "plate-loaded"
+     ]
+    },
+    "posture": {
+     "$in": [
+      "seated upright"
+     ]
+    }
+   },
+   "fill": {
+    "braced": [
+     "hips",
+     "thighs"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "extension"
+     ]
+    },
+    "joints": {
+     "$in": [
+      "knee"
+     ]
+    },
+    "machine_type": {
+     "$in": [
+      "pin-loaded",
+      "plate-loaded"
+     ]
+    },
+    "$or": [
+     {
+      "posture": {
+       "$exists": false
+      }
+     },
+     {
+      "posture": {
+       "$exists": true,
+       "$nin": [
+        "hips raised",
+        "plank"
+       ]
+      }
+     }
+    ]
+   },
+   "fill": {
+    "braced": [
+     "hips"
     ]
    }
   },
@@ -18810,8 +18882,12 @@
      ]
     },
     "load_source": {
+     "$exists": true,
      "$in": [
       "dumbbell"
+     ],
+     "$nin": [
+      "machine"
      ]
     }
    },
@@ -18888,6 +18964,66 @@
    "default": {
     "braced": [
      "chest"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "curl"
+     ]
+    },
+    "joints": {
+     "$in": [
+      "elbow"
+     ]
+    },
+    "braced": {
+     "$in": [
+      "elbows"
+     ]
+    },
+    "load_source": {
+     "$exists": true,
+     "$in": [
+      "machine"
+     ],
+     "$nin": [
+      "dumbbell",
+      "barbell"
+     ]
+    }
+   },
+   "default": {
+    "posture": [
+     "seated upright"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "extension"
+     ]
+    },
+    "joints": {
+     "$in": [
+      "knee"
+     ]
+    },
+    "machine_type": {
+     "$in": [
+      "pin-loaded",
+      "plate-loaded"
+     ]
+    }
+   },
+   "default": {
+    "braced": [
+     "hips",
+     "back"
     ]
    }
   },
@@ -19431,8 +19567,6 @@
  ],
  "one_rule": [
   [
-   519,
-   520,
    521,
    522,
    523,
@@ -19492,7 +19626,9 @@
    577,
    578,
    579,
-   580
+   580,
+   581,
+   582
   ]
  ],
  "renamed": {
