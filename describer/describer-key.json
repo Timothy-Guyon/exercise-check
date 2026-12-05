@@ -1,6 +1,6 @@
 {
  "format": "35e2704461",
- "version": "10.112",
+ "version": "10.113",
  "date": "2026-12-05",
  "attributes": [
   {
@@ -19638,8 +19638,7 @@
     ],
     "core": [
      "abs",
-     "obliques",
-     "lower back"
+     "obliques"
     ],
     "lower body": [
      "hips",
