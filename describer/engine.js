@@ -1,9 +1,9 @@
 // The terms and claims by name, in the build's order (describer-key.ts reads them for its checks and the Key's format;
 // reach.ts reads LOGIC). Each list is the keys of its type, so tsc refuses a term or a claim added to one and not the
 // other (describer/typescript-move.md, commit 5; until then describer-key.py held them, beside a scan of App.tsx).
-// How this code reads a Key's parts (said-once.md): a number the build's format hash takes in, raised by hand whenever
-// the same parts are read a new way, so an older build never takes a Key written for the new reading. 2: a word is said
-// once at its place.
+// How this code reads a Key's parts: a number the build's format hash takes in, raised by hand whenever the same parts
+// are read a new way, so an older build never takes a Key written for the new reading. 2 came with the said lines'
+// "a word is said once at its place" (said-once.md); the said lines left the Key in no-built-names.md, the number stays.
 export const READING = 2;
 export const LOGIC = ['$and', '$or', '$nor'];
 export const FIELD_OPS = ['$eq', '$ne', '$in', '$nin', '$all', '$size', '$exists', '$not', '$elemMatch'];
@@ -224,6 +224,7 @@ export const oneWord = (k) => ATTR.get(k)?.one ?? k;
 export const filterLabel = (k) => ATTR.get(filterOf(k))?.filter_label;
 export const onCard = (k) => ATTR.get(k)?.on_card !== false;
 export const inNames = (k) => ATTR.get(k)?.in_names !== false;
+export const onUnnamed = (k) => ATTR.get(k)?.on_unnamed === true;
 // A muscle holds one role at a time, the one the lifter's last tap gave it (version 10.37, one-role.md): a role a tap
 // touched is answered, emptied or not, so a fill removed stays off; any other question is answered by a value.
 export const answeredIn = (own, k) => (severalLists(k) ? own[k] !== undefined : has(own, k));
@@ -699,45 +700,11 @@ export function cardValues(coords, added) {
 // its `one` word for one muscle and the Key's own label for several, which for the target is "target" itself.
 export const lineParts = (k, n, added) => severalLists(k) ? { label: filterLabel(k) ?? labelOf(filterOf(k), added), role: ` as ${n === 1 ? oneWord(k) : labelOf(k, added)}` } : { label: labelOf(k, added), role: '' };
 // Since names step 2b (name-rulings.md) the name is the expert's list's: the one name of the smallest passed sets that
-// hold the Exercise's stored answers, fills included. Several names among them give none, so the built name shows and
-// the review queue holds the item. No list held is an empty list. Hoisted, since the rulings sit below.
+// hold the Exercise's stored answers, fills included. Several names among them give none, so the exercise shows no
+// name (its short list, no-built-names.md) and the review queue holds the item. No list held is an empty list. Hoisted, since the rulings sit below.
 export function expertName(ex) {
     const names = [...new Set(namedIn(ex.coords, passedSets()).map((s) => s.name))];
     return names.length === 1 ? names[0] : '';
-}
-// A said line's terms (aliases-spec.md): its condition's, one per question, and its answers; a line is narrower than
-// another when its terms hold all of the other's.
-export const saidTerms = (l) => new Set([
-    ...Object.entries(l.when).map(([q, x]) => `${q} ${JSON.stringify(x)}`),
-    ...Object.entries(l.for).flatMap(([q, vs]) => (vs || []).map((v) => `${q} = ${v}`))
-]);
-export const narrower = (a, b) => { const ta = saidTerms(a); return [...saidTerms(b)].every((t) => ta.has(t)); };
-export const saidApplies = (l, coords) => matches(coords, l.when) && Object.entries(l.for).every(([q, vs]) => (vs || []).every((v) => (coords[q] || []).includes(v)));
-// The built name (aliases-spec.md, the Technical Advisor's 1a): of the lines that apply, the narrowest speaks for each
-// answer; their words in place order, then the Key's question order; an answer no line speaks for is not said; the first
-// letter upper case. All the coordinates, fills included. Where no line is narrower than all the others, the one with
-// the most terms speaks: nothing narrower beats it, and the build lets two such lines stand only when they say the same
-// word at the same place (said-once.md).
-export function builtName(coords) {
-    const said = KEY.said || { order: [], lines: [] };
-    const on = said.lines.filter((l) => saidApplies(l, coords));
-    const speaking = new Set();
-    for (const [q, vs] of Object.entries(coords))
-        for (const v of vs) {
-            const by = on.filter((l) => (l.for[q] || []).includes(v));
-            if (!by.length)
-                continue;
-            const most = by.find((l) => by.every((o) => narrower(l, o))) ?? by.sort((a, b) => saidTerms(b).size - saidTerms(a).size)[0];
-            speaking.add(most);
-        }
-    const keys = KEY.attributes.map((a) => a.key);
-    const firstQ = (l) => Math.min(...Object.keys(l.for).map((q) => keys.indexOf(q)).filter((i) => i >= 0), keys.length);
-    // A word is said once at its place (said-once.md): one word for several setups is one line per setup.
-    const lines = [...speaking].filter((l) => l.says)
-        .sort((a, b) => said.order.indexOf(a.at || '') - said.order.indexOf(b.at || '') || firstQ(a) - firstQ(b));
-    const words = lines.filter((l, i) => !lines.slice(0, i).some((o) => o.at === l.at && o.says === l.says)).map((l) => l.says);
-    const text = words.join(' ');
-    return text ? text[0].toUpperCase() + text.slice(1) : '';
 }
 // A name with what tells it apart: a number after it, a word before it.
 export function toldName(name, told) {
@@ -748,66 +715,124 @@ export function toldName(name, told) {
     const t = `${told} ${name[0].toLowerCase()}${name.slice(1)}`;
     return t[0].toUpperCase() + t.slice(1);
 }
-// Every live exercise's alias by id: its own name (typed or borrowed, nameFor), else the name written down for it
-// (name-rows.md), else its expert name, else its built name. Among those not own, a group sharing one name is told
-// apart: each adds the plain word (the broadest said line with words) of the first answer, in the Key's order, it holds
-// and the others don't and that has one; with none, numbered by createdAt (never a stored value, which reads as a
-// note, not a name). A written name stands as it is and what told it apart is taken: only the others are told apart.
+// The short list an exercise with no name shows (no-built-names.md; the founder, 6 Dec 2026: "A short list of
+// options"): the options the lifter selected, never a fill (heldOf, the one place that tells the two apart), on the
+// filters the Key marks `on_unnamed`, in the Key's filter order and each filter's asked order, in the words a screen
+// shows. A filter the lifter added has no mark and never shows. Which filters show is the Key's alone (law 8).
+export function selectedOptions(ex) {
+    const picks = heldOf(ex).picks;
+    return KEY.attributes.filter((a) => onUnnamed(a.key) && picks[a.key]?.length)
+        .flatMap((a) => inAskedOrder(a.key, picks[a.key], ex.coords).map((v) => ({ filter: a.key, words: answerWords(a.key, v, ex.coords) })));
+}
+// The saved exercises closest to a set of options (log-finder-feed.md, Log 11.115; the founder, 6 Dec 2026: "Closest
+// exercises", then "Still the closest exercises" once an option is tapped after a take; his words at 22:13 UTC, "not in
+// a hardcoded way, but by comparing meaningful filters like joint actions, muscle roles etc.", and his tap at 22:41 UTC,
+// "Same target, then shared muscle"). It names no filter: the Key's `closest` says which exercises are compared, in
+// which tier, and what counts as a difference; key.ts says which and why. Option sets are read as stored, fills
+// included, as a fit is. A blank is never a difference: an unanswered filter is the same exercise described less
+// fully. Order: tier, then fewest differences (`steps`), then the most counted filters both agree on, so a near-empty
+// exercise does not float up, then the order the rows came in. It never pads. `differs` is the row's own options where
+// it differs, the words a screen shows; `on`, every filter that counted, a filter the row leaves short included. A Key
+// with no `closest` gives null, apart from a list with nothing close ([]), so a screen can tell "no closest here" from
+// "nothing is close".
+export function closestTo(to, among, optionsOf) {
+    const rule = KEY.closest;
+    if (!rule)
+        return null;
+    const agree = (q, a, b) => a === b || above(q, a).has(b) || above(q, b).has(a);
+    // One way round: true, false, or null when either side has nothing to compare.
+    const oneWay = (m, x, y) => {
+        const mine = x[m.of] || [], theirs = (m.with ?? [m.of]).flatMap((w) => y[w] || []);
+        return !mine.length || !theirs.length ? null : mine.some((a) => theirs.some((b) => agree(m.of, a, b)));
+    };
+    const passes = (t, its) => t.all.every((group) => group.some((m) => {
+        const ways = [oneWay(m, to, its), oneWay(m, its, to)];
+        return ways.includes(true) || (ways.every((w) => w === null) && t.blank === 'passes');
+    }));
+    const out = [];
+    among.forEach((row, at) => {
+        const its = optionsOf(row);
+        if (!passes(rule.gate, its))
+            return;
+        const tier = rule.tiers.findIndex((t) => passes(t, its)) + 1;
+        if (!tier)
+            return;
+        const shown = [], hidden = [], on = [];
+        let agrees = 0, steps = 0;
+        // A joint's action is said with its joint ("shoulder extension"): the Key's `joints` pairs each joint with its filter.
+        const jointOf = (k) => Object.entries(KEY.joints).find(([, f]) => f === k)?.[0];
+        const said = (k, v) => { const w = answerWords(k, v, its), j = jointOf(k); return j && !w.startsWith(j) ? `${j} ${w}` : w; };
+        const words = (k, vs) => inAskedOrder(k, vs, its).map((v) => ({ filter: k, words: said(k, v) }));
+        let differs = shown;
+        for (const c of rule.counts) {
+            const k = c.filter, a = (to[k] || []).filter((v) => !c.never?.includes(v)), b = (its[k] || []).filter((v) => !c.never?.includes(v));
+            if (!a.length || !b.length)
+                continue;
+            if (c.by === 'each') {
+                const mine = a.filter((v) => !b.includes(v)), theirs = b.filter((v) => !a.includes(v));
+                if (!mine.length && !theirs.length) {
+                    agrees++;
+                    continue;
+                }
+                steps += mine.length + theirs.length;
+                on.push(k);
+                (c.hidden ? hidden : shown).push(...words(k, theirs));
+                continue;
+            }
+            const same = c.by === 'same' ? a.length === b.length && a.every((v) => b.includes(v)) : oneWay({ of: k }, to, its) === true;
+            if (same) {
+                agrees++;
+                continue;
+            }
+            steps++;
+            on.push(k);
+            (c.hidden ? hidden : shown).push(...words(k, b));
+        }
+        if (!shown.length)
+            differs = hidden;
+        out.push({ row, differs, on, steps, agrees, tier, at });
+    });
+    return out.sort((x, y) => x.tier - y.tier || x.steps - y.steps || y.agrees - x.agrees || x.at - y.at).map(({ at: _at, ...c }) => c);
+}
+// One exercise's alias before any telling apart, the order said once: its own name (typed or borrowed, nameFor), else
+// the name written down for it (name-rows.md), else the expert's, else none and its short list.
+export function aliasOfOne(e, own) {
+    if (own)
+        return { text: own, from: 'own' };
+    if (e.shown)
+        return { text: toldName(e.shown.text, e.shown.told), from: e.shown.from, name: e.shown.text, ...(e.shown.told ? { told: e.shown.told } : {}) };
+    const expert = expertName(e);
+    return expert ? { text: expert, from: 'expert', name: expert } : { text: '', from: null, options: selectedOptions(e) };
+}
+// Every live exercise's alias by id (aliasOfOne), then those that read alike told apart by a number, oldest first, the
+// oldest bare. Among names not own, a group sharing one name: a written name stands as it is and what told it apart is
+// taken, so only the others are numbered. Among exercises with no name, a group whose short lists read the same; that
+// number is never stored. (The word that told two apart came from the Key's built names and left with them.)
 export function aliases(live, ownOf) {
     const out = {};
-    for (const e of live) {
-        const own = ownOf(e);
-        if (own) {
-            out[e.id] = { text: own, from: 'own' };
-            continue;
-        }
-        if (e.shown) {
-            out[e.id] = { text: toldName(e.shown.text, e.shown.told), from: e.shown.from, name: e.shown.text, ...(e.shown.told ? { told: e.shown.told } : {}) };
-            continue;
-        }
-        const expert = expertName(e);
-        const name = expert || builtName(e.coords);
-        out[e.id] = { text: name, from: expert ? 'expert' : 'built', name };
-    }
-    const groups = new Map();
     for (const e of live)
-        if (out[e.id].from !== 'own' && out[e.id].name) {
-            const k = out[e.id].name.toLowerCase();
+        out[e.id] = aliasOfOne(e, ownOf(e));
+    const groups = new Map();
+    for (const e of live) {
+        const a = out[e.id];
+        const k = a.from === null ? (a.options.length ? `list ${a.options.map((o) => o.words).join(', ').toLowerCase()}` : '') : a.from !== 'own' && a.name ? `name ${a.name.toLowerCase()}` : '';
+        if (k)
             (groups.get(k) || groups.set(k, []).get(k)).push(e);
-        }
-    const keys = KEY.attributes.map((a) => a.key);
-    const plain = (q, v) => {
-        const by = (KEY.said?.lines || []).filter((l) => l.says && (l.for[q] || []).includes(v));
-        return by.find((l) => by.every((o) => narrower(o, l)))?.says || '';
-    };
+    }
     for (const group of groups.values()) {
         const free = group.filter((e) => !e.shown);
         if (group.length < 2 || !free.length)
             continue;
         const taken = new Set(group.filter((e) => e.shown).map((e) => (e.shown.told || '1').toLowerCase()));
-        const told = new Map();
-        for (const e of free) {
-            const others = group.filter((o) => o !== e);
-            found: for (const q of keys)
-                for (const v of e.coords[q] || []) {
-                    if (!inNames(q) || others.some((o) => (o.coords[q] || []).includes(v)) || !plain(q, v) || taken.has(plain(q, v).toLowerCase()))
-                        continue;
-                    told.set(e.id, plain(q, v));
-                    break found;
-                }
-        }
-        for (const e of free) {
-            const w = told.get(e.id);
-            if (w)
-                out[e.id] = { ...out[e.id], text: toldName(out[e.id].name, w), told: w };
-        }
         let n = 0;
-        for (const e of free.filter((x) => !told.has(x.id)).sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
+        for (const e of [...free].sort((x, y) => x.createdAt.localeCompare(y.createdAt))) {
             do
                 n++;
             while (taken.has(String(n)));
-            if (n > 1)
-                out[e.id] = { ...out[e.id], text: toldName(out[e.id].name, String(n)), told: String(n) };
+            if (n < 2)
+                continue;
+            const a = out[e.id];
+            out[e.id] = a.from === null ? { ...a, told: String(n) } : { ...a, text: toldName(a.name, String(n)), told: String(n) };
         }
     }
     return out;
@@ -1161,7 +1186,7 @@ export function frozen(s, ids, t) {
         if (e.mergedInto || e.shown || (ids && !ids.has(e.id)) || lent(e))
             return e;
         const a = (now ??= aliases(live, lent))[e.id];
-        if (!a?.name || a.from === 'own')
+        if (!a || a.from === null || a.from === 'own' || !a.name)
             return e;
         return { ...e, shown: { text: a.name, from: a.from, ...(a.told ? { told: a.told } : {}), t: after(e, t) } };
     });
@@ -1401,7 +1426,11 @@ export const mapOf = (ok) => (v) => isObject(v) && Object.values(v).every(ok);
 export const shaped = (shape) => (v) => isObject(v) && Object.entries(shape).every(([f, ok]) => ok(v[f]));
 const maybe = (ok) => (v) => v === undefined || ok(v);
 export const ATTRIBUTE_SHAPE = { key: isString, ask: isString, label: isString, about: isString, values: listOf(isString), multi: isBoolean, filled: isBoolean,
-    one: maybe(isString), filter_label: maybe(isString), on_card: maybe(isBoolean), in_names: maybe(isBoolean) };
+    one: maybe(isString), filter_label: maybe(isString), on_card: maybe(isBoolean), in_names: maybe(isBoolean), on_unnamed: maybe(isBoolean) };
+const isMeets = shaped({ of: isString, with: maybe(listOf(isString)) });
+const isClosestTest = shaped({ all: listOf(listOf(isMeets)), blank: (v) => v === 'passes' || v === 'fails', words: maybe(isString) });
+const isClosest = shaped({ gate: isClosestTest, tiers: listOf(isClosestTest),
+    counts: listOf(shaped({ filter: isString, by: (v) => v === 'same' || v === 'share' || v === 'each', never: maybe(listOf(isString)), hidden: maybe(isBoolean) })) });
 export const CLAIM_SHAPE = {
     fill: mapOf(listOf(isString)), exclude: mapOf(listOf(isString)),
     skip: listOf(isString), reveal: listOf(isString), require: listOf(isString), order: listOf(isString), offer: listOf(isString),
@@ -1418,12 +1447,12 @@ export const KEY_SHAPE = {
     reread: listOf((l) => isObject(l) && isObject(l.when) && (l.set !== undefined || l.clear !== undefined)
         && (l.set === undefined || mapOf(listOf(isString))(l.set)) && (l.clear === undefined || listOf(isString)(l.clear))),
     zero_weight: isObject,
-    said: shaped({ order: listOf(isString), lines: listOf((l) => isObject(l) && isObject(l.when) && mapOf(listOf(isString))(l.for)
-            && isString(l.says) && (l.at === undefined || isString(l.at))) }),
     wordings: listOf((w) => isObject(w) && isString(w.of) && isObject(w.when) && (w.ask === undefined || isString(w.ask))
         && (w.answers === undefined || listOf((a) => isObject(a) && isString(a.value) && isString(a.words))(w.answers))),
     // Absent on a Key from before the part (the desk reads one as `--was`); an app takes only a Key of its own format.
     starts: (s) => s === undefined || (isObject(s) && Object.values(s).every(isString)),
+    // Absent on a Key from before the part.
+    closest: maybe(isClosest),
     help: (h) => listOf((x) => isObject(x) && isString(x.of) && isString(x.says)
         && (x.answers === undefined || listOf((a) => isObject(a) && isString(a.value) && isString(a.says))(x.answers)))(h),
 };
@@ -1463,8 +1492,11 @@ export function fieldsOf(c, byValue = false) {
 // answer a question but the one asked, tapped or filled, with different sets (e.g. joints ankle on a calf raise against
 // joints shoulder on a lateral raise); an answer it lacks is no contradiction. The back-off then only ranks voters that
 // hold more of the given answers ahead of those that never gave them. It names no question (law 8).
-export function learned(descriptions) {
-    const past = descriptions.filter((d) => d.landedAt).map((d) => {
+// `pick` (Log 11.105, the founder, 5 Dec 2026: "apply the strategy pattern. So I can swap out different strategies for
+// setting the default"): 'most' is the vote above; 'latest' takes the set on the latest past description that matches at
+// the deepest k, one description enough, since that is what "your last pick" means.
+export function learned(descriptions, pick = 'most') {
+    const past = descriptions.filter((d) => d.landedAt).sort((a, b) => b.landedAt.localeCompare(a.landedAt)).map((d) => {
         // Read as today's answers (reread.md): the taps keep their words, so without this a past description saved under an
         // old word would contradict one in today's answers and lose its vote on every later question. A question a line
         // decided keeps its vote, since the answer began as the lifter's own tap, so a guess line's answer can be learned.
@@ -1499,6 +1531,12 @@ export function learned(descriptions) {
                     counts.set(set, (counts.get(set) || 0) + 1);
                 }
             const of = [...counts.values()].reduce((a, b) => a + b, 0);
+            if (pick === 'latest') {
+                const last = voters.find((p) => keys.every((a) => same(p.view[a], view[a])));
+                if (last)
+                    return { by: 'learned', value: [...last.own[q]], votes: counts.get(JSON.stringify([...last.own[q]].sort())), of };
+                continue;
+            }
             const [top] = [...counts.entries()].sort((a, b) => b[1] - a[1]);
             if (top && top[1] >= 2 && top[1] * 2 > of)
                 return { by: 'learned', value: JSON.parse(top[0]), votes: top[1], of };
@@ -1524,6 +1562,44 @@ export const firstOf = (...ps) => (q, view, given) => {
     }
     return null;
 };
+// The default strategies (Log 11.105; law 3: "One setting of the app chooses which is live, and swapping it changes nothing
+// else"; the founder, 5 Dec 2026: "apply the strategy pattern. So I can swap out different strategies for setting the
+// default"). Each makes the live policy from the lifter's saved descriptions and the Key's default lines, names no filter
+// and no option, and is switched in the Log's footer as the option orders are. Law 3 keeps the setting out of the Key
+// (a way of guessing, not a claim about an exercise), so a phone starts on the first, law 3's setting, his pick of
+// 3 Nov 2026 ("Learned first, then written"), so a phone that never switches keeps today's defaults.
+export const DEFAULT_POLICIES = {
+    learned_written: { words: "yours, then the Key's", plain: "An option you picked on two or more of your matching exercises, and on more than half of them, starts selected; where there is none, the Key's default does", make: (ds, lines) => firstOf(learned(ds), written(lines)) },
+    latest_written: { words: "your last, then the Key's", plain: "What you picked on your latest matching exercise starts selected; where there is none, the Key's default does", make: (ds, lines) => firstOf(learned(ds, 'latest'), written(lines)) },
+    written: { words: "the Key's only", plain: "Only the Key's defaults start selected; what you picked before never does", make: (_ds, lines) => written(lines) },
+    learned: { words: 'yours only', plain: "Only an option you picked on two or more of your matching exercises, and on more than half of them, starts selected; the Key's defaults never do", make: (ds) => learned(ds) },
+    none: { words: 'none', plain: 'Nothing starts selected; every filter waits for your tap', make: () => () => null },
+};
+// The tap a description starts with, naming the default strategy switched on, as ORDER_TAP names the option order.
+export const DEFAULT_TAP = 'default_policy';
+// The taps a lifter made himself (Log 11.115, "What each tap was made over"), the ones that carry what he saw: not a
+// rule's fill, not the switches a description opens with, not what a card, a reload or the sheet moving by itself wrote.
+// A default he takes (by 'learned' or 'written') is his tap.
+const NOT_BY_HAND = new Set(['describe', 'reload', 'sheet_auto', 'card_answer', 'card_skip', ORDER_TAP, FILTER_TAP, OPENING_TAP, DEFAULT_TAP]);
+export const byHand = (tap) => tap.by !== 'rule' && !NOT_BY_HAND.has(tap.kind);
+// The results list as drawn at tap i of a description (Log 11.115): the last list carried at or before it; null when
+// none was carried, before the list was drawn or by a Log before 11.115.
+export function listAt(taps, i) {
+    for (let j = Math.min(i, taps.length - 1); j >= 0; j--)
+        if (taps[j].list)
+            return { list: taps[j].list, ...(taps[j].listSplit !== undefined ? { split: taps[j].listSplit } : {}) };
+    return null;
+}
+// The Key and the app a description's tap i was made on (Log 11.115): the Key it started on (a phone takes a newer Key
+// only when a description starts, and a reload drops an open one made on another Key), and the app it started on or the
+// last reload at or before i that wrote another.
+export function versionsAt(d, i) {
+    let app = d.app;
+    for (let j = 0; j <= Math.min(i, d.taps.length - 1); j++)
+        if (d.taps[j].kind === 'reload' && d.taps[j].app)
+            app = d.taps[j].app;
+    return { version: d.version, ...(app ? { app } : {}) };
+}
 // The default a filter shows (writing-rules.md law 3), read by both apps (the Technical Advisor's finding 9 on Log 11.18):
 // the policy's pick checked against the Key, on what the lifter answered (`own`) and crossed. The screen's own guards (an
 // edit, typed "other…", which filter is open) stay with each app. None when the lifter answered the filter or a role
