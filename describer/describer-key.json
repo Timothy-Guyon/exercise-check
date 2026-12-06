@@ -1,7 +1,7 @@
 {
- "format": "35e2704461",
- "version": "10.113",
- "date": "2026-12-05",
+ "format": "6189e608ed",
+ "version": "10.114",
+ "date": "2026-12-06",
  "attributes": [
   {
    "key": "movement",
@@ -46,7 +46,8 @@
     "jump"
    ],
    "multi": false,
-   "filled": false
+   "filled": false,
+   "on_unnamed": true
   },
   {
    "key": "modality",
@@ -223,7 +224,8 @@
     "sled"
    ],
    "multi": true,
-   "filled": false
+   "filled": false,
+   "on_unnamed": true
   },
   {
    "key": "machine_type",
@@ -242,7 +244,8 @@
     "elliptical"
    ],
    "multi": false,
-   "filled": false
+   "filled": false,
+   "on_unnamed": true
   },
   {
    "key": "machine",
@@ -306,7 +309,8 @@
     "axle"
    ],
    "multi": false,
-   "filled": false
+   "filled": false,
+   "on_unnamed": true
   },
   {
    "key": "cable_attachment",
@@ -324,7 +328,8 @@
     "lat bar"
    ],
    "multi": false,
-   "filled": false
+   "filled": false,
+   "on_unnamed": true
   },
   {
    "key": "load_position",
@@ -363,7 +368,8 @@
     "upright"
    ],
    "multi": false,
-   "filled": false
+   "filled": false,
+   "on_unnamed": true
   },
   {
    "key": "mover",
@@ -403,7 +409,8 @@
     "leaning toward"
    ],
    "multi": false,
-   "filled": false
+   "filled": false,
+   "on_unnamed": true
   },
   {
    "key": "support",
@@ -580,7 +587,8 @@
     "alternating"
    ],
    "multi": false,
-   "filled": false
+   "filled": false,
+   "on_unnamed": true
   },
   {
    "key": "grip",
@@ -594,7 +602,8 @@
     "none"
    ],
    "multi": false,
-   "filled": false
+   "filled": false,
+   "on_unnamed": true
   },
   {
    "key": "hand_width",
@@ -607,7 +616,8 @@
     "close"
    ],
    "multi": false,
-   "filled": false
+   "filled": false,
+   "on_unnamed": true
   },
   {
    "key": "elbow_path",
@@ -635,7 +645,8 @@
     "out to the side"
    ],
    "multi": false,
-   "filled": false
+   "filled": false,
+   "on_unnamed": true
   },
   {
    "key": "step",
@@ -650,7 +661,8 @@
     "at an angle"
    ],
    "multi": false,
-   "filled": false
+   "filled": false,
+   "on_unnamed": true
   },
   {
    "key": "travel",
@@ -19978,382 +19990,6 @@
    "$size": 1
   }
  },
- "said": {
-  "order": [
-   "sides",
-   "position",
-   "attachment",
-   "equipment",
-   "body",
-   "kind",
-   "noun"
-  ],
-  "lines": [
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "row"
-     ]
-    },
-    "says": "row",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "pull-up"
-     ]
-    },
-    "says": "pull-up",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "pull-up"
-     ],
-     "grip": [
-      "underhand"
-     ]
-    },
-    "says": "chin-up",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "pulldown"
-     ]
-    },
-    "says": "lat pulldown",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "press"
-     ]
-    },
-    "says": "press",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "curl"
-     ]
-    },
-    "says": "curl",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "extension"
-     ]
-    },
-    "says": "extension",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "raise"
-     ]
-    },
-    "says": "raise",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "hinge"
-     ]
-    },
-    "says": "deadlift",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "crunch"
-     ]
-    },
-    "says": "crunch",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "abduction"
-     ]
-    },
-    "says": "hip abduction",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "fly"
-     ]
-    },
-    "says": "fly",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "reverse fly"
-     ]
-    },
-    "says": "reverse fly",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "squat"
-     ]
-    },
-    "says": "squat",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "rotation"
-     ]
-    },
-    "says": "rotation",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "stretch"
-     ]
-    },
-    "says": "stretch",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "dance"
-     ]
-    },
-    "says": "dancing",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "carry"
-     ]
-    },
-    "says": "carry",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "shrug"
-     ]
-    },
-    "says": "shrug",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "bridge"
-     ]
-    },
-    "says": "glute bridge",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "dip"
-     ]
-    },
-    "says": "dip",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "clean"
-     ]
-    },
-    "says": "clean",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "side bend"
-     ]
-    },
-    "says": "side bend",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "run"
-     ]
-    },
-    "says": "running",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "climb"
-     ]
-    },
-    "says": "step-up",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "lunge"
-     ]
-    },
-    "says": "lunge",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "hold"
-     ]
-    },
-    "says": "hold",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "snatch"
-     ]
-    },
-    "says": "snatch",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "push"
-     ]
-    },
-    "says": "push",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "pullover"
-     ]
-    },
-    "says": "pullover",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "walk"
-     ]
-    },
-    "says": "walking",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "cycle"
-     ]
-    },
-    "says": "cycling",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "ski"
-     ]
-    },
-    "says": "skiing",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "adduction"
-     ]
-    },
-    "says": "hip adduction",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "throw"
-     ]
-    },
-    "says": "throw",
-    "at": "noun"
-   },
-   {
-    "when": {},
-    "for": {
-     "movement": [
-      "jump"
-     ]
-    },
-    "says": "jump",
-    "at": "noun"
-   }
-  ]
- },
  "wordings": [
   {
    "of": "support",
@@ -20885,5 +20521,187 @@
   "option_order": "key",
   "filter_order": "key",
   "tree_opening": "recent"
+ },
+ "closest": {
+  "gate": {
+   "all": [
+    [
+     {
+      "of": "joints"
+     }
+    ]
+   ],
+   "blank": "passes"
+  },
+  "tiers": [
+   {
+    "all": [
+     [
+      {
+       "of": "movement"
+      },
+      {
+       "of": "target"
+      }
+     ]
+    ],
+    "blank": "passes"
+   },
+   {
+    "all": [
+     [
+      {
+       "of": "target",
+       "with": [
+        "target",
+        "synergists"
+       ]
+      }
+     ],
+     [
+      {
+       "of": "shoulder_action"
+      },
+      {
+       "of": "elbow_action"
+      },
+      {
+       "of": "hip_action"
+      },
+      {
+       "of": "knee_action"
+      },
+      {
+       "of": "ankle_action"
+      },
+      {
+       "of": "spine_action"
+      },
+      {
+       "of": "scapula_action"
+      },
+      {
+       "of": "wrist_action"
+      },
+      {
+       "of": "neck_action"
+      }
+     ]
+    ],
+    "blank": "fails",
+    "words": "Other targets"
+   }
+  ],
+  "counts": [
+   {
+    "filter": "target",
+    "by": "share"
+   },
+   {
+    "filter": "movement",
+    "by": "same"
+   },
+   {
+    "filter": "load_source",
+    "by": "same"
+   },
+   {
+    "filter": "machine_type",
+    "by": "same"
+   },
+   {
+    "filter": "bar_type",
+    "by": "same"
+   },
+   {
+    "filter": "cable_attachment",
+    "by": "same"
+   },
+   {
+    "filter": "relative_direction",
+    "by": "same"
+   },
+   {
+    "filter": "posture",
+    "by": "same"
+   },
+   {
+    "filter": "laterality",
+    "by": "same"
+   },
+   {
+    "filter": "grip",
+    "by": "same"
+   },
+   {
+    "filter": "hand_width",
+    "by": "same"
+   },
+   {
+    "filter": "elbow_position",
+    "by": "same"
+   },
+   {
+    "filter": "step",
+    "by": "same"
+   },
+   {
+    "filter": "stance",
+    "by": "same"
+   },
+   {
+    "filter": "joints",
+    "by": "each",
+    "never": [
+     "scapula"
+    ],
+    "hidden": true
+   },
+   {
+    "filter": "shoulder_action",
+    "by": "same",
+    "hidden": true
+   },
+   {
+    "filter": "elbow_action",
+    "by": "same",
+    "hidden": true
+   },
+   {
+    "filter": "hip_action",
+    "by": "same",
+    "hidden": true
+   },
+   {
+    "filter": "knee_action",
+    "by": "same",
+    "hidden": true
+   },
+   {
+    "filter": "ankle_action",
+    "by": "same",
+    "hidden": true
+   },
+   {
+    "filter": "spine_action",
+    "by": "same",
+    "hidden": true
+   },
+   {
+    "filter": "scapula_action",
+    "by": "same",
+    "hidden": true
+   },
+   {
+    "filter": "wrist_action",
+    "by": "same",
+    "hidden": true
+   },
+   {
+    "filter": "neck_action",
+    "by": "same",
+    "hidden": true
+   }
+  ]
  }
 }
