@@ -1,7 +1,7 @@
 {
- "format": "6189e608ed",
- "version": "10.114",
- "date": "2026-12-06",
+ "format": "c973496033",
+ "version": "10.115",
+ "date": "2026-12-07",
  "attributes": [
   {
    "key": "movement",
@@ -2176,8 +2176,7 @@
      "$in": [
       "press",
       "row",
-      "pulldown",
-      "fly"
+      "pulldown"
      ]
     },
     "joints": {
@@ -7413,8 +7412,7 @@
      "$in": [
       "press",
       "row",
-      "pulldown",
-      "fly"
+      "pulldown"
      ]
     },
     "joints": {
@@ -7438,34 +7436,6 @@
     "movement": {
      "$in": [
       "press"
-     ]
-    }
-   },
-   "exclude": {
-    "handle_way": [
-     "straight down or nearly"
-    ]
-   }
-  },
-  {
-   "when": {
-    "movement": {
-     "$in": [
-      "fly"
-     ]
-    }
-   },
-   "exclude": {
-    "handle_way": [
-     "straight up or nearly"
-    ]
-   }
-  },
-  {
-   "when": {
-    "movement": {
-     "$in": [
-      "fly"
      ]
     }
    },
@@ -8956,6 +8926,31 @@
    "fill": {
     "elbow_action": [
      "extension"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "extension"
+     ]
+    },
+    "joints": {
+     "$in": [
+      "elbow"
+     ]
+    }
+   },
+   "exclude": {
+    "joints": [
+     "knee",
+     "hip",
+     "ankle",
+     "spine",
+     "scapula",
+     "wrist",
+     "neck"
     ]
    }
   },
@@ -19739,6 +19734,7 @@
  ],
  "one_rule": [
   [
+   521,
    522,
    523,
    524,
@@ -19799,8 +19795,7 @@
    579,
    580,
    581,
-   582,
-   583
+   582
   ]
  ],
  "renamed": {
@@ -20703,5 +20698,37 @@
     "hidden": true
    }
   ]
+ },
+ "muscle_sizes": {
+  "neck flexors": 100,
+  "neck extensors": 150,
+  "front delts": 190,
+  "side delts": 370,
+  "rear delts": 190,
+  "rotator cuff": 450,
+  "biceps": 440,
+  "brachialis": 350,
+  "triceps": 900,
+  "brachioradialis": 120,
+  "wrist flexors": 400,
+  "wrist extensors": 220,
+  "upper chest": 210,
+  "lower chest": 620,
+  "serratus": 280,
+  "traps": 170,
+  "upper back": 335,
+  "lats": 900,
+  "lower back": 1050,
+  "abs": 250,
+  "obliques": 500,
+  "hip flexors": 650,
+  "abductors": 750,
+  "glutes": 1350,
+  "quads": 3070,
+  "adductors": 1510,
+  "hamstrings": 1180,
+  "tibialis": 260,
+  "peroneals": 165,
+  "calves": 1050
  }
 }
