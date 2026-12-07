@@ -1,6 +1,6 @@
 import { hashOf } from "./hash.js";
 // Each table's key, in the order rows are sent: a row's references are met by rows before it. The server's primary
-// keys are these with the lifter in front (describer-rows.sql), and `keyOf` is how a phone knows a row as sent.
+// keys are these with the lifter in front (the live project's migrations, from describer_rows on), and `keyOf` is how a phone knows a row as sent.
 export const TABLES = {
     answer_sets: ['id'], answer_set_answers: ['answer_set', 'question', 'n'],
     exercises: ['id'], exercise_answers: ['exercise', 'at'], exercise_filled: ['exercise', 'at', 'n'], exercise_was: ['exercise'],
@@ -11,8 +11,8 @@ export const TABLES = {
     added_questions: ['question'], added_values: ['question', 'value'], additions: ['at', 'description', 'question'],
     setting_changes: ['id'],
 };
-// The references the server enforces (describer-rows.sql): a row's column, and the table whose id it names. A reference
-// to a description is not among them: it is kept as written, since a record need not hold the sitting a thing came from.
+// The references the server enforces (the live project's foreign keys): a row's column, and the table whose id it names. A reference
+// to a response is not among them: it is kept as written, since a record need not hold the sitting a thing came from.
 export const REFS = [['sets', 'exercise', 'exercises'], ['descriptions', 'exercise', 'exercises'], ['moves', 'from_exercise', 'exercises'], ['moves', 'to_exercise', 'exercises'],
     ['move_sets', 'set_id', 'sets'], ['move_sets', 'move', 'moves'], ['edits', 'exercise', 'exercises'], ['edits', 'merge_from', 'exercises'], ['edits', 'merge_into', 'exercises'], ['offers', 'exercise', 'exercises'],
     ['exercise_merges', 'exercise', 'exercises'], ['exercise_merges', 'into_exercise', 'exercises'], ['exercise_answers', 'exercise', 'exercises'], ['exercise_answers', 'answer_set', 'answer_sets'], ['exercise_answers', 'removed', 'answer_sets'],
@@ -36,7 +36,7 @@ export function kept(rows) {
 export const keyOf = (r) => `${r.table}|${TABLES[r.table].map((k) => String(r[k])).join('|')}`;
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const orNull = (v) => (v === undefined ? null : v);
-// A set of answers, stored once: its id is the hash of its answers, so the same answers are the same set on every phone.
+// A set of answers, stored once: its id is the hash of its options, so the same options are the same set on every phone.
 function answerSet(rows, seen, coords) {
     if (coords === undefined)
         return null;
@@ -46,7 +46,7 @@ function answerSet(rows, seen, coords) {
     seen.add(id);
     rows.push({ table: 'answer_sets', id });
     Object.entries(coords).forEach(([question, values], q) => {
-        // A question held with no answer (an emptied muscle role) is a fact of the set too. `q` is the question's place.
+        // A question held with no option (an emptied muscle role) is a fact of the set too. `q` is the question's place.
         if (!values.length)
             rows.push({ table: 'answer_set_answers', answer_set: id, q, n: -1, question, value: null });
         values.forEach((value, n) => rows.push({ table: 'answer_set_answers', answer_set: id, q, n, question, value }));
@@ -87,7 +87,7 @@ function trail(rows, id, s) {
     }
 }
 // The last Edit that counts for an Exercise's answers (record.ts, `editedAt`, before the rows): a merge, the desk's, or
-// one that changed an answer. A note alone moves no answers, so a stale phone's later note cannot bring old answers back.
+// one that changed an option. A note alone moves no options, so a stale phone's later note cannot bring old options back.
 const counts = (x) => !!x.merge || x.app === 'desk' || hashOf(x.before) !== hashOf(x.after);
 const answersAt = (e) => [...(e.edits || [])].reverse().find(counts)?.t || e.createdAt;
 export function rowsOf(s) {
@@ -98,7 +98,8 @@ export function rowsOf(s) {
             muscle_tapped: orNull(e.muscleTapped), rule: orNull(e.rule), rule_held: has(e, 'rule') });
         // The answers it holds now, and which of them a rule filled. A later change is a later row.
         const at = answersAt(e);
-        // `removed` (piece 2): what the lifter took off, an answer set; null on an Exercise saved before piece 2.
+        // `removed` (piece 2): what the lifter took off, an option set; null on an Exercise holding no list (saved before
+        // piece 2, or written with none).
         rows.push({ table: 'exercise_answers', exercise: e.id, at, answer_set: answerSet(rows, sets, e.coords), removed: e.removed ? answerSet(rows, sets, e.removed) : null });
         e.derived.forEach((question, n) => rows.push({ table: 'exercise_filled', exercise: e.id, at, n, question }));
         // Its answers as first stored, kept the first time a re-read line changes them (engine.ts, renamedExercise).
@@ -154,7 +155,7 @@ export function rowsOf(s) {
     }
     s.attributes.forEach((a, n) => rows.push({ table: 'added_questions', question: a.key, n, ask: a.ask }));
     for (const [question, values] of Object.entries(s.values)) {
-        // `n` is the value's place when it was written; a question held with no value is the row whose value is ''.
+        // `n` is the option's place when it was written; a question held with no option is the row whose option is ''.
         if (!values.length)
             rows.push({ table: 'added_values', question, value: '', n: -1 });
         values.forEach((value, n) => rows.push({ table: 'added_values', question, value, n }));
@@ -349,8 +350,8 @@ export function stateOf(rows, blank, partial = false) {
 // Rows in batches for the door in, in the order made, so a row's references are in its batch or an earlier one.
 export const batchesOf = (rows, size = 1000) => Array.from({ length: Math.ceil(rows.length / size) }, (_, i) => rows.slice(i * size, (i + 1) * size));
 // Name rulings (name-rulings.md, names step 2a): the shared tables no lifter owns, their keys in the order rows are
-// sent. A ruled set's id is the hash of its answers, each question's values sorted, so the same answers are the same set
-// whoever writes them; its answers are all key, so a set never changes. `rulingRows` and `rulingsOf` are the only maker
+// sent. A ruled set's id is the hash of its options, each question's values sorted, so the same options are the same set
+// whoever writes them; its options are all key, so a set never changes. `rulingRows` and `rulingsOf` are the only maker
 // and the only reader of these rows.
 export const RULING_TABLES = { ruled_sets: ['id'], ruled_set_answers: ['ruled_set', 'question', 'value'], name_rulings: ['ruled_set', 'name', 'ruled_at'] };
 export const ruledSetId = (answers) => hashOf(Object.fromEntries(Object.entries(answers).filter(([, vs]) => vs.length).map(([q, vs]) => [q, [...new Set(vs)].sort()])));

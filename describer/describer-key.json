@@ -1,6 +1,6 @@
 {
- "format": "c973496033",
- "version": "10.115",
+ "format": "2b29e7261d",
+ "version": "10.116",
  "date": "2026-12-07",
  "attributes": [
   {
@@ -47,7 +47,43 @@
    ],
    "multi": false,
    "filled": false,
-   "on_unnamed": true
+   "on_unnamed": true,
+   "on_search": true,
+   "search_words": {
+    "fly": [
+     "flyes",
+     "flies"
+    ],
+    "pull-up": [
+     "chin-up"
+    ],
+    "carry": [
+     "farmers"
+    ],
+    "rotation": [
+     "twist"
+    ],
+    "stretch": [
+     "stretching"
+    ],
+    "run": [
+     "running",
+     "jog"
+    ],
+    "walk": [
+     "walking"
+    ],
+    "cycle": [
+     "cycling",
+     "bike"
+    ],
+    "ski": [
+     "skiing"
+    ],
+    "dance": [
+     "dancing"
+    ]
+   }
   },
   {
    "key": "modality",
@@ -225,7 +261,25 @@
    ],
    "multi": true,
    "filled": false,
-   "on_unnamed": true
+   "on_unnamed": true,
+   "on_search": true,
+   "search_words": {
+    "dumbbell": [
+     "DB"
+    ],
+    "barbell": [
+     "BB"
+    ],
+    "kettlebell": [
+     "KB"
+    ],
+    "band": [
+     "banded"
+    ],
+    "body weight": [
+     "BW"
+    ]
+   }
   },
   {
    "key": "machine_type",
@@ -245,7 +299,25 @@
    ],
    "multi": false,
    "filled": false,
-   "on_unnamed": true
+   "on_unnamed": true,
+   "on_search": true,
+   "search_words": {
+    "pin-loaded": [
+     "stack",
+     "selectorized"
+    ],
+    "stair climber": [
+     "StairMaster",
+     "stepmill"
+    ],
+    "rower": [
+     "rowing",
+     "erg"
+    ],
+    "elliptical": [
+     "cross trainer"
+    ]
+   }
   },
   {
    "key": "machine",
@@ -292,7 +364,21 @@
     "Prime Fitness Rear Delt Fly"
    ],
    "multi": false,
-   "filled": false
+   "filled": false,
+   "on_search": true
+  },
+  {
+   "key": "machine_path",
+   "ask": "What does the part you push or pull ride on?",
+   "label": "path",
+   "about": "What the part you push or pull rides on, on a pin-loaded or plate-loaded machine",
+   "values": [
+    "rails",
+    "arm"
+   ],
+   "multi": false,
+   "filled": false,
+   "on_unnamed": true
   },
   {
    "key": "bar_type",
@@ -310,7 +396,20 @@
    ],
    "multi": false,
    "filled": false,
-   "on_unnamed": true
+   "on_unnamed": true,
+   "on_search": true,
+   "search_words": {
+    "trap": [
+     "hex"
+    ],
+    "safety squat": [
+     "SSB"
+    ],
+    "Swiss": [
+     "multi-grip",
+     "football"
+    ]
+   }
   },
   {
    "key": "cable_attachment",
@@ -329,7 +428,17 @@
    ],
    "multi": false,
    "filled": false,
-   "on_unnamed": true
+   "on_unnamed": true,
+   "on_search": true,
+   "search_words": {
+    "v-grip": [
+     "v-bar",
+     "v-handle"
+    ],
+    "cuff": [
+     "strap"
+    ]
+   }
   },
   {
    "key": "load_position",
@@ -369,7 +478,16 @@
    ],
    "multi": false,
    "filled": false,
-   "on_unnamed": true
+   "on_unnamed": true,
+   "on_search": true,
+   "search_words": {
+    "forward": [
+     "front"
+    ],
+    "lateral": [
+     "side"
+    ]
+   }
   },
   {
    "key": "mover",
@@ -410,7 +528,16 @@
    ],
    "multi": false,
    "filled": false,
-   "on_unnamed": true
+   "on_unnamed": true,
+   "on_search": true,
+   "search_words": {
+    "lying flat face-down": [
+     "prone"
+    ],
+    "lying flat face-up": [
+     "supine"
+    ]
+   }
   },
   {
    "key": "support",
@@ -442,21 +569,6 @@
     "30°",
     "45°",
     "60°"
-   ],
-   "multi": false,
-   "filled": false
-  },
-  {
-   "key": "handle_way",
-   "ask": "Which way do the handles go as you push or pull?",
-   "label": "handles",
-   "about": "As a whole, even if they swing on an arm; any rise or fall you can see counts as up or down; if the back pad leans back, read it as if the pad were straight up",
-   "values": [
-    "straight up or nearly",
-    "up at an incline",
-    "level",
-    "down at a decline",
-    "straight down or nearly"
    ],
    "multi": false,
    "filled": false
@@ -535,7 +647,28 @@
     "wide"
    ],
    "multi": false,
-   "filled": false
+   "filled": false,
+   "on_search": true,
+   "search_words": {
+    "wide": [
+     "sumo"
+    ],
+    "staggered": [
+     "B-stance",
+     "kickstand"
+    ],
+    "rear foot up": [
+     "Bulgarian",
+     "elevated",
+     "RFE"
+    ],
+    "narrow": [
+     "close"
+    ],
+    "one foot": [
+     "single"
+    ]
+   }
   },
   {
    "key": "foot_placement",
@@ -588,7 +721,17 @@
    ],
    "multi": false,
    "filled": false,
-   "on_unnamed": true
+   "on_unnamed": true,
+   "on_search": true,
+   "search_words": {
+    "unilateral": [
+     "single",
+     "one"
+    ],
+    "independent": [
+     "isolateral"
+    ]
+   }
   },
   {
    "key": "grip",
@@ -603,7 +746,16 @@
    ],
    "multi": false,
    "filled": false,
-   "on_unnamed": true
+   "on_unnamed": true,
+   "on_search": true,
+   "search_words": {
+    "underhand": [
+     "supinated"
+    ],
+    "overhand": [
+     "pronated"
+    ]
+   }
   },
   {
    "key": "hand_width",
@@ -617,7 +769,13 @@
    ],
    "multi": false,
    "filled": false,
-   "on_unnamed": true
+   "on_unnamed": true,
+   "on_search": true,
+   "search_words": {
+    "close": [
+     "narrow"
+    ]
+   }
   },
   {
    "key": "elbow_path",
@@ -646,7 +804,8 @@
    ],
    "multi": false,
    "filled": false,
-   "on_unnamed": true
+   "on_unnamed": true,
+   "on_search": true
   },
   {
    "key": "step",
@@ -743,7 +902,45 @@
    "filled": false,
    "one": "target",
    "filter_label": "muscles",
-   "in_names": false
+   "in_names": false,
+   "on_search": true,
+   "search_words": {
+    "chest": [
+     "pecs",
+     "pectorals"
+    ],
+    "delts": [
+     "deltoids"
+    ],
+    "side delts": [
+     "lateral",
+     "middle"
+    ],
+    "traps": [
+     "trapezius"
+    ],
+    "upper back": [
+     "rhomboids"
+    ],
+    "lats": [
+     "latissimus"
+    ],
+    "lower back": [
+     "erectors"
+    ],
+    "abs": [
+     "abdominals"
+    ],
+    "quads": [
+     "quadriceps"
+    ],
+    "calves": [
+     "calf"
+    ],
+    "lower body": [
+     "legs"
+    ]
+   }
   },
   {
    "key": "synergists",
@@ -800,7 +997,8 @@
    "filled": true,
    "one": "synergist",
    "on_card": false,
-   "in_names": false
+   "in_names": false,
+   "on_search": true
   },
   {
    "key": "stabilizers",
@@ -857,7 +1055,8 @@
    "filled": true,
    "one": "stabilizer",
    "on_card": false,
-   "in_names": false
+   "in_names": false,
+   "on_search": true
   }
  ],
  "after": {
@@ -885,7 +1084,6 @@
    "load_position",
    "posture",
    "support",
-   "handle_way",
    "hands",
    "feet",
    "stance",
@@ -904,7 +1102,6 @@
    "load_position",
    "posture",
    "support",
-   "handle_way",
    "hands",
    "feet",
    "stance",
@@ -918,7 +1115,6 @@
    "machine_type",
    "bar_type",
    "cable_attachment",
-   "handle_way",
    "hands"
   ],
   "shoulder_action": [
@@ -935,7 +1131,6 @@
    "mover",
    "posture",
    "support",
-   "handle_way",
    "hands",
    "feet",
    "which_higher",
@@ -991,6 +1186,24 @@
    "load_source",
    "machine_type"
   ],
+  "machine_path": [
+   "movement",
+   "modality",
+   "joints",
+   "ankle_action",
+   "load_source",
+   "machine_type",
+   "bar_type",
+   "cable_attachment",
+   "load_position",
+   "mover",
+   "posture",
+   "support",
+   "hands",
+   "feet",
+   "stance",
+   "laterality"
+  ],
   "bar_type": [
    "movement",
    "load_source"
@@ -1009,7 +1222,6 @@
    "machine_type",
    "bar_type",
    "cable_attachment",
-   "handle_way",
    "hands"
   ],
   "relative_direction": [
@@ -1025,7 +1237,6 @@
    "mover",
    "posture",
    "support",
-   "handle_way",
    "hands",
    "feet",
    "which_higher",
@@ -1044,7 +1255,6 @@
    "load_position",
    "posture",
    "support",
-   "handle_way",
    "hands",
    "feet",
    "stance",
@@ -1060,7 +1270,6 @@
    "bar_type",
    "cable_attachment",
    "load_position",
-   "handle_way",
    "hands"
   ],
   "support": [
@@ -1074,7 +1283,6 @@
    "cable_attachment",
    "load_position",
    "posture",
-   "handle_way",
    "hands"
   ],
   "bench_angle": [
@@ -1089,18 +1297,10 @@
    "load_position",
    "posture",
    "support",
-   "handle_way",
    "hands",
    "feet",
    "stance",
    "laterality"
-  ],
-  "handle_way": [
-   "movement",
-   "modality",
-   "joints",
-   "load_source",
-   "machine_type"
   ],
   "hands": [
    "movement",
@@ -1118,7 +1318,6 @@
    "load_position",
    "posture",
    "support",
-   "handle_way",
    "hands"
   ],
   "which_higher": [
@@ -1133,7 +1332,6 @@
    "load_position",
    "posture",
    "support",
-   "handle_way",
    "hands",
    "feet",
    "stance",
@@ -1153,7 +1351,6 @@
    "mover",
    "posture",
    "support",
-   "handle_way",
    "hands",
    "feet",
    "which_higher",
@@ -1172,7 +1369,6 @@
    "load_position",
    "posture",
    "support",
-   "handle_way",
    "hands",
    "feet"
   ],
@@ -1188,7 +1384,6 @@
    "load_position",
    "posture",
    "support",
-   "handle_way",
    "hands",
    "feet",
    "stance",
@@ -1206,7 +1401,6 @@
    "load_position",
    "posture",
    "support",
-   "handle_way",
    "hands",
    "feet",
    "stance",
@@ -1226,7 +1420,6 @@
    "mover",
    "posture",
    "support",
-   "handle_way",
    "hands",
    "feet",
    "which_higher",
@@ -1245,7 +1438,6 @@
    "load_position",
    "posture",
    "support",
-   "handle_way",
    "hands",
    "feet",
    "stance"
@@ -1262,7 +1454,6 @@
    "load_position",
    "posture",
    "support",
-   "handle_way",
    "hands",
    "feet",
    "stance",
@@ -1278,11 +1469,13 @@
    "bar_type",
    "cable_attachment",
    "load_position",
+   "relative_direction",
+   "mover",
    "posture",
    "support",
-   "handle_way",
    "hands",
    "feet",
+   "which_higher",
    "stance",
    "laterality"
   ],
@@ -1300,7 +1493,6 @@
    "mover",
    "posture",
    "support",
-   "handle_way",
    "hands",
    "feet",
    "which_higher",
@@ -1320,7 +1512,6 @@
    "load_position",
    "posture",
    "support",
-   "handle_way",
    "hands",
    "feet",
    "stance",
@@ -1351,6 +1542,7 @@
    "load_source",
    "machine_type",
    "machine",
+   "machine_path",
    "bar_type",
    "cable_attachment",
    "load_position",
@@ -1359,7 +1551,6 @@
    "posture",
    "support",
    "bench_angle",
-   "handle_way",
    "hands",
    "feet",
    "which_higher",
@@ -1400,7 +1591,6 @@
    "posture",
    "support",
    "bench_angle",
-   "handle_way",
    "hands",
    "feet",
    "which_higher",
@@ -1430,7 +1620,6 @@
    "mover",
    "posture",
    "support",
-   "handle_way",
    "hands",
    "feet",
    "which_higher",
@@ -2103,15 +2292,123 @@
   },
   {
    "when": {
-    "load_source": {
+    "machine_type": {
      "$in": [
-      "machine"
+      "pin-loaded",
+      "plate-loaded"
      ]
     }
    },
    "offer": [
-    "machine"
+    "machine_path"
    ]
+  },
+  {
+   "when": {
+    "machine_type": {
+     "$in": [
+      "pin-loaded",
+      "plate-loaded"
+     ]
+    },
+    "$or": [
+     {
+      "movement": {
+       "$in": [
+        "squat",
+        "bridge"
+       ]
+      }
+     },
+     {
+      "movement": {
+       "$in": [
+        "press"
+       ]
+      },
+      "joints": {
+       "$in": [
+        "hip",
+        "knee"
+       ]
+      }
+     },
+     {
+      "movement": {
+       "$in": [
+        "raise"
+       ]
+      },
+      "joints": {
+       "$in": [
+        "ankle"
+       ]
+      }
+     }
+    ]
+   },
+   "reveal": [
+    "machine_path"
+   ]
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "fly",
+      "reverse fly",
+      "raise",
+      "curl",
+      "extension",
+      "pullover",
+      "rotation"
+     ]
+    },
+    "joints": {
+     "$in": [
+      "shoulder",
+      "elbow",
+      "knee"
+     ]
+    },
+    "mover": {
+     "$in": [
+      "load"
+     ]
+    },
+    "machine_type": {
+     "$in": [
+      "pin-loaded",
+      "plate-loaded"
+     ]
+    }
+   },
+   "fill": {
+    "machine_path": [
+     "arm"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "abduction",
+      "adduction"
+     ]
+    },
+    "machine_type": {
+     "$in": [
+      "pin-loaded",
+      "plate-loaded"
+     ]
+    }
+   },
+   "fill": {
+    "machine_path": [
+     "arm"
+    ]
+   }
   },
   {
    "when": {
@@ -2168,37 +2465,6 @@
    },
    "offer": [
     "bench_angle"
-   ]
-  },
-  {
-   "when": {
-    "movement": {
-     "$in": [
-      "press",
-      "row",
-      "pulldown"
-     ]
-    },
-    "joints": {
-     "$in": [
-      "shoulder"
-     ]
-    },
-    "machine_type": {
-     "$in": [
-      "pin-loaded",
-      "plate-loaded"
-     ]
-    },
-    "load_source": {
-     "$exists": true,
-     "$nin": [
-      "body weight"
-     ]
-    }
-   },
-   "offer": [
-    "handle_way"
    ]
   },
   {
@@ -2410,26 +2676,6 @@
    },
    "offer": [
     "elbow_path"
-   ]
-  },
-  {
-   "when": {
-    "movement": {
-     "$in": [
-      "curl",
-      "extension",
-      "press"
-     ]
-    },
-    "joints": {
-     "$in": [
-      "elbow",
-      "wrist"
-     ]
-    }
-   },
-   "offer": [
-    "elbow_position"
    ]
   },
   {
@@ -2666,8 +2912,11 @@
       "row"
      ]
     },
-    "handle_way": {
-     "$exists": true
+    "machine_type": {
+     "$in": [
+      "pin-loaded",
+      "plate-loaded"
+     ]
     }
    },
    "exclude": {
@@ -3542,8 +3791,16 @@
   },
   {
    "when": {
-    "handle_way": {
-     "$exists": true
+    "movement": {
+     "$in": [
+      "row"
+     ]
+    },
+    "machine_type": {
+     "$in": [
+      "pin-loaded",
+      "plate-loaded"
+     ]
     }
    },
    "exclude": {
@@ -4574,48 +4831,6 @@
    "fill": {
     "mover": [
      "load"
-    ]
-   }
-  },
-  {
-   "when": {
-    "movement": {
-     "$in": [
-      "row"
-     ]
-    },
-    "machine_type": {
-     "$in": [
-      "pin-loaded",
-      "plate-loaded"
-     ]
-    }
-   },
-   "exclude": {
-    "handle_way": [
-     "straight down or nearly"
-    ]
-   }
-  },
-  {
-   "when": {
-    "movement": {
-     "$in": [
-      "pulldown"
-     ]
-    },
-    "machine_type": {
-     "$in": [
-      "pin-loaded",
-      "plate-loaded"
-     ]
-    }
-   },
-   "exclude": {
-    "handle_way": [
-     "level",
-     "up at an incline",
-     "straight up or nearly"
     ]
    }
   },
@@ -5957,13 +6172,30 @@
      ]
     },
     "joints": {
+     "$exists": true,
      "$in": [
       "knee"
+     ],
+     "$nin": [
+      "hip"
      ]
     },
-    "load_source": {
+    "machine_type": {
      "$in": [
-      "machine"
+      "pin-loaded",
+      "plate-loaded"
+     ]
+    },
+    "posture": {
+     "$in": [
+      "seated upright",
+      "incline face-up",
+      "lying flat face-up",
+      "lying flat face-down",
+      "side-lying",
+      "supported on hands",
+      "hanging straight",
+      "upside down"
      ]
     }
    },
@@ -6031,6 +6263,33 @@
      "back"
     ]
    }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "extension"
+     ]
+    },
+    "joints": {
+     "$exists": true,
+     "$in": [
+      "knee"
+     ],
+     "$nin": [
+      "hip"
+     ]
+    },
+    "machine_type": {
+     "$in": [
+      "pin-loaded",
+      "plate-loaded"
+     ]
+    }
+   },
+   "reveal": [
+    "posture"
+   ]
   },
   {
    "when": {
@@ -6170,11 +6429,6 @@
   },
   {
    "when": {
-    "movement": {
-     "$in": [
-      "extension"
-     ]
-    },
     "joints": {
      "$in": [
       "knee"
@@ -6186,6 +6440,52 @@
       "plate-loaded"
      ]
     },
+    "mover": {
+     "$in": [
+      "load"
+     ]
+    },
+    "$and": [
+     {
+      "$or": [
+       {
+        "support": {
+         "$in": [
+          "bench or seat"
+         ]
+        }
+       },
+       {
+        "support": {
+         "$exists": false
+        },
+        "posture": {
+         "$in": [
+          "seated upright",
+          "incline face-up"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "$or": [
+       {
+        "movement": {
+         "$exists": false
+        }
+       },
+       {
+        "movement": {
+         "$exists": true,
+         "$nin": [
+          "bridge"
+         ]
+        }
+       }
+      ]
+     }
+    ],
     "$or": [
      {
       "posture": {
@@ -6281,15 +6581,15 @@
     },
     "$or": [
      {
-      "handle_way": {
+      "relative_direction": {
        "$exists": false
       }
      },
      {
-      "handle_way": {
+      "relative_direction": {
        "$exists": true,
        "$nin": [
-        "straight up or nearly"
+        "upright"
        ]
       }
      }
@@ -7048,10 +7348,7 @@
        ]
       }
      }
-    ],
-    "handle_way": {
-     "$exists": false
-    }
+    ]
    },
    "fill": {
     "relative_direction": [
@@ -7098,10 +7395,7 @@
        ]
       }
      }
-    ],
-    "handle_way": {
-     "$exists": false
-    }
+    ]
    },
    "fill": {
     "relative_direction": [
@@ -7148,10 +7442,7 @@
        ]
       }
      }
-    ],
-    "handle_way": {
-     "$exists": false
-    }
+    ]
    },
    "fill": {
     "relative_direction": [
@@ -7198,10 +7489,7 @@
        ]
       }
      }
-    ],
-    "handle_way": {
-     "$exists": false
-    }
+    ]
    },
    "fill": {
     "relative_direction": [
@@ -7226,9 +7514,6 @@
       "dumbbell",
       "kettlebell"
      ]
-    },
-    "handle_way": {
-     "$exists": false
     }
    },
    "fill": {
@@ -7254,9 +7539,6 @@
       "dumbbell",
       "kettlebell"
      ]
-    },
-    "handle_way": {
-     "$exists": false
     }
    },
    "fill": {
@@ -7282,9 +7564,6 @@
       "dumbbell",
       "kettlebell"
      ]
-    },
-    "handle_way": {
-     "$exists": false
     }
    },
    "fill": {
@@ -7343,9 +7622,6 @@
       "machine",
       "body weight"
      ]
-    },
-    "handle_way": {
-     "$exists": false
     }
    },
    "fill": {
@@ -7382,9 +7658,6 @@
      "$in": [
       "load"
      ]
-    },
-    "handle_way": {
-     "$exists": false
     }
    },
    "fill": {
@@ -7410,253 +7683,6 @@
    "when": {
     "movement": {
      "$in": [
-      "press",
-      "row",
-      "pulldown"
-     ]
-    },
-    "joints": {
-     "$in": [
-      "shoulder"
-     ]
-    },
-    "machine_type": {
-     "$in": [
-      "pin-loaded",
-      "plate-loaded"
-     ]
-    }
-   },
-   "reveal": [
-    "handle_way"
-   ]
-  },
-  {
-   "when": {
-    "movement": {
-     "$in": [
-      "press"
-     ]
-    }
-   },
-   "exclude": {
-    "handle_way": [
-     "straight down or nearly"
-    ]
-   }
-  },
-  {
-   "when": {
-    "movement": {
-     "$in": [
-      "press"
-     ]
-    },
-    "machine_type": {
-     "$in": [
-      "pin-loaded",
-      "plate-loaded"
-     ]
-    },
-    "handle_way": {
-     "$in": [
-      "straight up or nearly"
-     ]
-    }
-   },
-   "reveal": [
-    "posture"
-   ]
-  },
-  {
-   "when": {
-    "movement": {
-     "$in": [
-      "row"
-     ]
-    },
-    "machine_type": {
-     "$in": [
-      "pin-loaded",
-      "plate-loaded"
-     ]
-    },
-    "handle_way": {
-     "$in": [
-      "straight up or nearly",
-      "up at an incline"
-     ]
-    }
-   },
-   "reveal": [
-    "posture"
-   ]
-  },
-  {
-   "when": {
-    "movement": {
-     "$in": [
-      "press",
-      "row",
-      "fly"
-     ]
-    },
-    "machine_type": {
-     "$in": [
-      "pin-loaded",
-      "plate-loaded"
-     ]
-    },
-    "handle_way": {
-     "$in": [
-      "level"
-     ]
-    }
-   },
-   "fill": {
-    "relative_direction": [
-     "horizontal"
-    ]
-   }
-  },
-  {
-   "when": {
-    "movement": {
-     "$in": [
-      "press",
-      "row",
-      "fly"
-     ]
-    },
-    "machine_type": {
-     "$in": [
-      "pin-loaded",
-      "plate-loaded"
-     ]
-    },
-    "handle_way": {
-     "$in": [
-      "down at a decline"
-     ]
-    }
-   },
-   "fill": {
-    "relative_direction": [
-     "decline"
-    ]
-   }
-  },
-  {
-   "when": {
-    "movement": {
-     "$in": [
-      "press",
-      "fly"
-     ]
-    },
-    "machine_type": {
-     "$in": [
-      "pin-loaded",
-      "plate-loaded"
-     ]
-    },
-    "handle_way": {
-     "$in": [
-      "up at an incline"
-     ]
-    }
-   },
-   "fill": {
-    "relative_direction": [
-     "incline"
-    ]
-   }
-  },
-  {
-   "when": {
-    "movement": {
-     "$in": [
-      "row"
-     ]
-    },
-    "machine_type": {
-     "$in": [
-      "pin-loaded",
-      "plate-loaded"
-     ]
-    },
-    "handle_way": {
-     "$in": [
-      "up at an incline"
-     ]
-    },
-    "posture": {
-     "$in": [
-      "seated upright",
-      "standing"
-     ]
-    }
-   },
-   "fill": {
-    "relative_direction": [
-     "incline"
-    ]
-   }
-  },
-  {
-   "when": {
-    "movement": {
-     "$in": [
-      "row"
-     ]
-    },
-    "handle_way": {
-     "$in": [
-      "straight up or nearly"
-     ]
-    },
-    "posture": {
-     "$in": [
-      "seated upright",
-      "standing"
-     ]
-    }
-   },
-   "fill": {
-    "relative_direction": [
-     "upright"
-    ]
-   }
-  },
-  {
-   "when": {
-    "movement": {
-     "$in": [
-      "press"
-     ]
-    },
-    "handle_way": {
-     "$in": [
-      "straight up or nearly"
-     ]
-    },
-    "posture": {
-     "$in": [
-      "seated upright",
-      "standing"
-     ]
-    }
-   },
-   "fill": {
-    "relative_direction": [
-     "vertical"
-    ]
-   }
-  },
-  {
-   "when": {
-    "movement": {
-     "$in": [
       "pulldown"
      ]
     },
@@ -7665,18 +7691,11 @@
       "pin-loaded",
       "plate-loaded"
      ]
-    },
-    "handle_way": {
-     "$in": [
-      "straight down or nearly"
-     ]
     }
    },
-   "fill": {
-    "relative_direction": [
-     "vertical"
-    ]
-   }
+   "reveal": [
+    "relative_direction"
+   ]
   },
   {
    "when": {
@@ -7896,9 +7915,6 @@
      "$in": [
       "on the floor"
      ]
-    },
-    "handle_way": {
-     "$exists": false
     }
    },
    "fill": {
@@ -7933,9 +7949,6 @@
      "$in": [
       "up on something"
      ]
-    },
-    "handle_way": {
-     "$exists": false
     }
    },
    "fill": {
@@ -7973,9 +7986,6 @@
      "$in": [
       "hands"
      ]
-    },
-    "handle_way": {
-     "$exists": false
     }
    },
    "fill": {
@@ -8013,9 +8023,6 @@
      "$in": [
       "feet"
      ]
-    },
-    "handle_way": {
-     "$exists": false
     }
    },
    "fill": {
@@ -8053,9 +8060,6 @@
      "$in": [
       "level"
      ]
-    },
-    "handle_way": {
-     "$exists": false
     }
    },
    "fill": {
@@ -8080,9 +8084,6 @@
      "$in": [
       "kneeling"
      ]
-    },
-    "handle_way": {
-     "$exists": false
     }
    },
    "fill": {
@@ -8107,9 +8108,6 @@
      "$in": [
       "upside down"
      ]
-    },
-    "handle_way": {
-     "$exists": false
     }
    },
    "fill": {
@@ -13601,74 +13599,6 @@
   },
   {
    "when": {
-    "$or": [
-     {
-      "cable_attachment": {
-       "$exists": false
-      }
-     },
-     {
-      "cable_attachment": {
-       "$exists": true,
-       "$nin": [
-        "rope",
-        "d-handle"
-       ]
-      }
-     },
-     {
-      "cable_attachment": {
-       "$in": [
-        "d-handle"
-       ]
-      },
-      "laterality": {
-       "$exists": false
-      }
-     },
-     {
-      "cable_attachment": {
-       "$in": [
-        "d-handle"
-       ]
-      },
-      "laterality": {
-       "$exists": true,
-       "$nin": [
-        "unilateral"
-       ]
-      }
-     }
-    ]
-   },
-   "offer": [
-    "hand_width"
-   ]
-  },
-  {
-   "when": {
-    "$or": [
-     {
-      "posture": {
-       "$exists": false
-      }
-     },
-     {
-      "posture": {
-       "$exists": true,
-       "$nin": [
-        "kneeling"
-       ]
-      }
-     }
-    ]
-   },
-   "offer": [
-    "knee_bend"
-   ]
-  },
-  {
-   "when": {
     "movement": {
      "$in": [
       "curl"
@@ -13836,9 +13766,6 @@
      "$in": [
       "on the floor"
      ]
-    },
-    "handle_way": {
-     "$exists": false
     }
    },
    "fill": {
@@ -13886,9 +13813,6 @@
      "$in": [
       "on the floor"
      ]
-    },
-    "handle_way": {
-     "$exists": false
     }
    },
    "fill": {
@@ -13946,9 +13870,6 @@
      "$in": [
       "standing"
      ]
-    },
-    "handle_way": {
-     "$exists": false
     }
    },
    "fill": {
@@ -14794,22 +14715,7 @@
      "$in": [
       "adduction"
      ]
-    },
-    "$or": [
-     {
-      "handle_way": {
-       "$exists": false
-      }
-     },
-     {
-      "handle_way": {
-       "$exists": true,
-       "$nin": [
-        "up at an incline"
-       ]
-      }
-     }
-    ]
+    }
    },
    "exclude": {
     "relative_direction": [
@@ -16906,35 +16812,6 @@
   },
   {
    "when": {
-    "hip_action": {
-     "$in": [
-      "extension"
-     ]
-    },
-    "modality": {
-     "$in": [
-      "resistance",
-      "plyometric"
-     ]
-    },
-    "movement": {
-     "$exists": true,
-     "$nin": [
-      "row",
-      "hold",
-      "bridge",
-      "press"
-     ]
-    }
-   },
-   "fill": {
-    "synergists": [
-     "glutes"
-    ]
-   }
-  },
-  {
-   "when": {
     "$and": [
      {
       "$or": [
@@ -18389,6 +18266,283 @@
      "bench or seat"
     ]
    }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "squat"
+     ]
+    }
+   },
+   "exclude": {
+    "joints": [
+     "shoulder",
+     "elbow",
+     "scapula",
+     "wrist",
+     "neck"
+    ]
+   }
+  },
+  {
+   "when": {
+    "hip_action": {
+     "$in": [
+      "extension"
+     ]
+    },
+    "modality": {
+     "$in": [
+      "resistance",
+      "plyometric"
+     ]
+    },
+    "movement": {
+     "$exists": true,
+     "$nin": [
+      "row",
+      "hold",
+      "bridge",
+      "press",
+      "squat"
+     ]
+    }
+   },
+   "fill": {
+    "synergists": [
+     "glutes"
+    ]
+   }
+  },
+  {
+   "when": {
+    "$or": [
+     {
+      "movement": {
+       "$in": [
+        "curl",
+        "extension"
+       ]
+      },
+      "joints": {
+       "$in": [
+        "elbow",
+        "wrist"
+       ]
+      }
+     },
+     {
+      "movement": {
+       "$in": [
+        "press"
+       ]
+      },
+      "joints": {
+       "$exists": true,
+       "$in": [
+        "elbow",
+        "wrist"
+       ],
+       "$nin": [
+        "shoulder"
+       ]
+      }
+     }
+    ]
+   },
+   "offer": [
+    "elbow_position"
+   ]
+  },
+  {
+   "when": {
+    "$and": [
+     {
+      "$or": [
+       {
+        "cable_attachment": {
+         "$exists": false
+        }
+       },
+       {
+        "cable_attachment": {
+         "$exists": true,
+         "$nin": [
+          "rope",
+          "d-handle"
+         ]
+        }
+       },
+       {
+        "cable_attachment": {
+         "$in": [
+          "d-handle"
+         ]
+        },
+        "laterality": {
+         "$exists": false
+        }
+       },
+       {
+        "cable_attachment": {
+         "$in": [
+          "d-handle"
+         ]
+        },
+        "laterality": {
+         "$exists": true,
+         "$nin": [
+          "unilateral"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "$or": [
+       {
+        "movement": {
+         "$exists": false
+        }
+       },
+       {
+        "movement": {
+         "$exists": true,
+         "$nin": [
+          "fly",
+          "reverse fly",
+          "raise"
+         ]
+        }
+       },
+       {
+        "movement": {
+         "$in": [
+          "raise"
+         ]
+        },
+        "relative_direction": {
+         "$exists": false
+        }
+       },
+       {
+        "movement": {
+         "$in": [
+          "raise"
+         ]
+        },
+        "relative_direction": {
+         "$exists": true,
+         "$nin": [
+          "lateral"
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "offer": [
+    "hand_width"
+   ]
+  },
+  {
+   "when": {
+    "$and": [
+     {
+      "$or": [
+       {
+        "posture": {
+         "$exists": false
+        }
+       },
+       {
+        "posture": {
+         "$exists": true,
+         "$nin": [
+          "kneeling"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "$or": [
+       {
+        "joints": {
+         "$exists": false
+        }
+       },
+       {
+        "joints": {
+         "$in": [
+          "hip",
+          "knee",
+          "ankle",
+          "spine"
+         ]
+        }
+       },
+       {
+        "support": {
+         "$in": [
+          "hanging",
+          "bars"
+         ]
+        }
+       },
+       {
+        "posture": {
+         "$in": [
+          "upside down",
+          "hanging straight",
+          "supported on hands"
+         ]
+        }
+       },
+       {
+        "support": {
+         "$exists": false
+        },
+        "posture": {
+         "$exists": false
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "offer": [
+    "knee_bend"
+   ]
+  },
+  {
+   "when": {
+    "load_source": {
+     "$in": [
+      "machine"
+     ]
+    },
+    "$or": [
+     {
+      "machine_type": {
+       "$exists": false
+      }
+     },
+     {
+      "machine_type": {
+       "$exists": true,
+       "$nin": [
+        "cable"
+       ]
+      }
+     }
+    ]
+   },
+   "offer": [
+    "machine"
+   ]
   }
  ],
  "defaults": [
@@ -18671,8 +18825,12 @@
      ]
     },
     "joints": {
+     "$exists": true,
      "$in": [
       "knee"
+     ],
+     "$nin": [
+      "hip"
      ]
     },
     "machine_type": {
@@ -19067,7 +19225,47 @@
       "pin-loaded",
       "plate-loaded"
      ]
-    }
+    },
+    "$and": [
+     {
+      "$or": [
+       {
+        "support": {
+         "$in": [
+          "bench or seat"
+         ]
+        }
+       },
+       {
+        "support": {
+         "$exists": false
+        },
+        "posture": {
+         "$in": [
+          "seated upright",
+          "incline face-up"
+         ]
+        }
+       }
+      ]
+     }
+    ],
+    "$or": [
+     {
+      "posture": {
+       "$exists": false
+      }
+     },
+     {
+      "posture": {
+       "$exists": true,
+       "$nin": [
+        "hips raised",
+        "plank"
+       ]
+      }
+     }
+    ]
    },
    "default": {
     "braced": [
@@ -19734,6 +19932,16 @@
  ],
  "one_rule": [
   [
+   511,
+   512,
+   513,
+   514,
+   515,
+   516,
+   517,
+   518,
+   519,
+   520,
    521,
    522,
    523,
@@ -19785,17 +19993,7 @@
    569,
    570,
    571,
-   572,
-   573,
-   574,
-   575,
-   576,
-   577,
-   578,
-   579,
-   580,
-   581,
-   582
+   572
   ]
  ],
  "renamed": {
@@ -20260,6 +20458,24 @@
      "words": "each side on its own"
     }
    ]
+  },
+  {
+   "of": "machine_path",
+   "when": {
+    "movement": {
+     "$exists": true
+    }
+   },
+   "answers": [
+    {
+     "value": "rails",
+     "words": "slides on rails"
+    },
+    {
+     "value": "arm",
+     "words": "swings on an arm"
+    }
+   ]
   }
  ],
  "help": [
@@ -20602,6 +20818,10 @@
    },
    {
     "filter": "machine_type",
+    "by": "same"
+   },
+   {
+    "filter": "machine_path",
     "by": "same"
    },
    {
