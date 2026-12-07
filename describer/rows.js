@@ -9,6 +9,7 @@ export const TABLES = {
     edits: ['exercise', 'id'], descriptions: ['id'], description_answers: ['description', 'answer_set'],
     sets: ['id'], set_strikes: ['set_id', 'at'], moves: ['id'], move_sets: ['move', 'n'], offers: ['id'], offer_givers: ['offer', 'n'],
     added_questions: ['question'], added_values: ['question', 'value'], additions: ['at', 'description', 'question'],
+    setting_changes: ['id'],
 };
 // The references the server enforces (describer-rows.sql): a row's column, and the table whose id it names. A reference
 // to a description is not among them: it is kept as written, since a record need not hold the sitting a thing came from.
@@ -160,6 +161,9 @@ export function rowsOf(s) {
     }
     for (const a of s.additions)
         rows.push({ table: 'additions', at: a.t, description: a.descriptionId, question: a.attr, value: orNull(a.value), ask: orNull(a.ask), under: orNull(a.under) });
+    // A setting change (Log 11.119): its phone is the one the door stamps, the same as `s.phone` on the phone that made it.
+    for (const c of s.settingChanges || [])
+        rows.push({ table: 'setting_changes', id: c.id, at: c.t, phone: c.phone, app: c.app, setting: c.setting, value: c.value, carried: !!c.carried });
     return rows;
 }
 // ---- Back: the record the rows say. Each array is put in the order the merge keeps (record.ts, `sorted`).
@@ -332,7 +336,9 @@ export function stateOf(rows, blank, partial = false) {
     }
     const attributes = byN(of(rows, 'added_questions')).map((r) => ({ key: String(r.question), ask: String(r.ask) }));
     const additions = [...of(rows, 'additions')].sort((x, y) => String(x.at).localeCompare(String(y.at)) || String(x.description).localeCompare(String(y.description)) || String(x.question).localeCompare(String(y.question))).map((r) => { const a = { t: r.at, descriptionId: r.description, attr: r.question }; put(a, 'value', r.value); put(a, 'ask', r.ask); put(a, 'under', r.under); return a; });
-    const s = { ...blank, exercises, descriptions, sets, values, attributes, additions, moves, offers };
+    const settingChanges = [...of(rows, 'setting_changes')].sort((x, y) => String(x.at).localeCompare(String(y.at)) || String(x.id).localeCompare(String(y.id)))
+        .map((r) => ({ id: String(r.id), t: String(r.at), phone: String(r.phone), app: String(r.app), setting: String(r.setting), value: r.value, ...(r.carried ? { carried: true } : {}) }));
+    const s = { ...blank, exercises, descriptions, sets, values, attributes, additions, moves, offers, settingChanges };
     s.moves.sort((a, b) => a.t.localeCompare(b.t));
     s.offers.sort((a, b) => a.t.localeCompare(b.t));
     s.sets.sort((a, b) => a.t.localeCompare(b.t));
