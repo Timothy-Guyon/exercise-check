@@ -1,4 +1,4 @@
-// A value's hash, the same on every phone: an answer set's id is one (rows.ts), so this function is stored format and
+// A value's hash, the same on every phone: an option set's id is one (rows.ts), so this function is stored format and
 // never changes. Moved here unchanged from record.ts.
 // A JSON string with sorted keys, so key order never counts as a change, hashed with cyrb53.
 const stable = (v) => {
