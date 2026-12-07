@@ -365,6 +365,43 @@ export function rulingRows(rulings) {
     const order = Object.keys(RULING_TABLES);
     return rows.map((r, i) => ({ r, i })).sort((x, y) => order.indexOf(x.r.table) - order.indexOf(y.r.table) || x.i - y.i).map((x) => x.r);
 }
+// Name candidates (describer/name-candidates.md; the founder, 6 Dec 2026: candidates "should go into a database like most
+// everything else we're recording, queuing, and working through"): a name proposed for a set of answers no lifter's card
+// shows it on, by `source` (who proposed it), waiting for the founder's ruling. Kept apart from RULING_TABLES, so a phone,
+// which reads only those, drops these rows; the desk reads both. Its set is a ruled set, held once. `shown` is the name the
+// card showed when the expert was asked ('' where none); `name` null where the expert reads a slip in the options.
+export const CANDIDATE_TABLES = { name_candidates: ['ruled_set', 'shown', 'proposed_at'] };
+export function candidateRows(cands) {
+    const sets = [], rows = [];
+    const seen = new Set();
+    for (const c of cands) {
+        const id = ruledSetId(c.answers);
+        if (!seen.has(id)) {
+            seen.add(id);
+            sets.push({ table: 'ruled_sets', id });
+            for (const question of Object.keys(c.answers).sort())
+                for (const value of [...new Set(c.answers[question])].sort())
+                    sets.push({ table: 'ruled_set_answers', ruled_set: id, question, value });
+        }
+        rows.push({ table: 'name_candidates', ruled_set: id, shown: c.shown, proposed_at: c.t, name: c.name, source: c.source, why: orNull(c.why), flag: orNull(c.flag), also: (c.also || []) });
+    }
+    return [...sets.filter((r) => r.table === 'ruled_sets'), ...sets.filter((r) => r.table !== 'ruled_sets'), ...rows];
+}
+export function candidatesOf(rows) {
+    const answers = new Map();
+    for (const r of rows)
+        if (r.table === 'ruled_sets')
+            answers.set(String(r.id), {});
+    for (const r of rows)
+        if (r.table === 'ruled_set_answers') {
+            const c = answers.get(String(r.ruled_set));
+            if (c)
+                (c[String(r.question)] ||= []).push(String(r.value));
+        }
+    return rows.filter((r) => r.table === 'name_candidates' && answers.has(String(r.ruled_set))).map((r) => ({ answers: answers.get(String(r.ruled_set)), shown: String(r.shown ?? ''),
+        name: r.name === null || r.name === undefined ? null : String(r.name), source: String(r.source), t: String(r.proposed_at),
+        ...(r.why == null ? {} : { why: String(r.why) }), ...(r.flag == null ? {} : { flag: String(r.flag) }), ...(Array.isArray(r.also) ? { also: r.also.map(String) } : {}) }));
+}
 export function rulingsOf(rows) {
     const answers = new Map();
     for (const r of rows)

@@ -68,7 +68,8 @@ export const renamedTap = (t) => {
     const v = t.value;
     return { ...t, kind: t.kind === 'find' ? 'describe' : t.kind, ...(attr ? { attr } : {}), ...(t.matched ? { matched: t.matched.map(renamedKey) } : {}),
         ...(attr && v !== undefined && VALUE_RENAMED.has(attr) ? { value: Array.isArray(v) ? v.map((x) => renamedValue(attr, x)) : renamedValue(attr, v) } : {}),
-        ...(attr && t.removed && VALUE_RENAMED.has(attr) ? { removed: t.removed.map((x) => renamedValue(attr, x)) } : {}) };
+        ...(attr && t.removed && VALUE_RENAMED.has(attr) ? { removed: t.removed.map((x) => renamedValue(attr, x)) } : {}),
+        ...(t.over ? { over: renamedCoords(t.over) } : {}) };
 };
 // A re-read (reread.md): a saved exercise's whole answers read as today's, where the Key's `reread` lines say one old
 // word has become several, so a rename can't carry it. The answers are read through `renamed` first; then every line is
@@ -1278,6 +1279,67 @@ export function skipsIn(taps) {
     }
     return out;
 }
+// A note on a filter (Log 11.118, log-finder-feed.md "A note on a filter"; the founder, 6 Dec 2026 23:26 UTC: "an
+// affordance to add a note to the question that's scoped to the question and the set being logged or the question and
+// the exercise that gets logged"). A note is a tap, and the note that stands is worked out from the taps: per hold, by
+// the filter's first key, the later tap replaces the earlier and empty words remove it. The card shows one note; a
+// switch of hold is written as two taps, the old hold emptied, then the new one.
+export const NOTE_TAP = 'filter_note';
+export function notesIn(taps, on) {
+    const out = {};
+    for (const tap of taps) {
+        if (tap.kind !== NOTE_TAP || tap.on !== on || !tap.attr)
+            continue;
+        const q = answersOf(tap.attr)[0];
+        if (tap.text)
+            out[q] = { q, on, text: tap.text, t: tap.t };
+        else
+            delete out[q];
+    }
+    return out;
+}
+// A sitting that ended in Close: its last tap is `cancel`.
+export const cancelled = (x) => x.taps?.[x.taps.length - 1]?.kind === 'cancel';
+// The note taps of every sitting whose notes stand on one exercise or one set, oldest first (for notes only: closed
+// Edits count here, so it is no reader of answers). On exercise X (a survivor's id),
+// where each sitting left its set: a description that landed on X; one closed while the slot held X (its `cancel`
+// tap's exerciseId); every Edit of an exercise that survives as X, closed ones too, since Close in Edit Set keeps the
+// set on its exercise; a Move onto X. A Move's `from` is never followed, so a variation starts with no notes. On set S:
+// the description that logged it, the Edits not closed whose `edit` or `save` tap names it (Save with new numbers puts
+// a copy of the set in its place), and the Moves that carry it.
+export function noteTapsOn(s, at) {
+    const find = (id) => s.exercises.find((e) => e.id === id);
+    const sittings = [];
+    if ('exercise' in at) {
+        const X = at.exercise;
+        const is = (id) => !!id && survivorOf(find, id) === X;
+        for (const d of s.descriptions)
+            if (d.abandoned ? cancelled(d) && is(d.taps[d.taps.length - 1].exerciseId) : is(d.exerciseId))
+                sittings.push(d.taps);
+        for (const e of s.exercises)
+            if (is(e.id))
+                for (const x of e.edits ?? [])
+                    sittings.push(x.taps);
+        for (const m of s.moves)
+            if (is(m.to))
+                sittings.push(m.taps);
+    }
+    else {
+        const S = at.set;
+        const row = s.sets.find((x) => x.id === S);
+        const d = row?.descriptionId ? s.descriptions.find((x) => x.id === row.descriptionId) : undefined;
+        if (d)
+            sittings.push(d.taps);
+        for (const e of s.exercises)
+            for (const x of e.edits ?? [])
+                if (!cancelled(x) && x.taps.some((t) => (t.kind === 'edit' || t.kind === 'save') && t.sets?.includes(S)))
+                    sittings.push(x.taps);
+        for (const m of s.moves)
+            if (m.sets.includes(S))
+                sittings.push(m.taps);
+    }
+    return sittings.flat().filter((t) => t.kind === NOTE_TAP).sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
+}
 export function answerOrder(taps, present, keyOrder) {
     const at = {};
     taps.forEach((tap, i) => {
@@ -1453,6 +1515,7 @@ export const KEY_SHAPE = {
     starts: (s) => s === undefined || (isObject(s) && Object.values(s).every(isString)),
     // Absent on a Key from before the part.
     closest: maybe(isClosest),
+    muscle_sizes: (m) => m === undefined || (isObject(m) && Object.values(m).every((v) => typeof v === 'number' && v > 0)),
     help: (h) => listOf((x) => isObject(x) && isString(x.of) && isString(x.says)
         && (x.answers === undefined || listOf((a) => isObject(a) && isString(a.value) && isString(a.says))(x.answers)))(h),
 };
@@ -1577,10 +1640,16 @@ export const DEFAULT_POLICIES = {
 };
 // The tap a description starts with, naming the default strategy switched on, as ORDER_TAP names the option order.
 export const DEFAULT_TAP = 'default_policy';
+// The Log going to the background while a sitting is open, and coming back (Log 11.118, log-finder-feed.md "Leaving the
+// app and scrolling the list"; the founder's card, 7 Dec 2026): the gap between them is the time away. And the results
+// list coming to rest after a scroll his hand began, carrying the rows then on screen.
+export const HIDDEN_TAP = 'app_hidden';
+export const SHOWN_TAP = 'app_shown';
+export const SCROLL_TAP = 'list_scroll';
 // The taps a lifter made himself (Log 11.115, "What each tap was made over"), the ones that carry what he saw: not a
-// rule's fill, not the switches a description opens with, not what a card, a reload or the sheet moving by itself wrote.
-// A default he takes (by 'learned' or 'written') is his tap.
-const NOT_BY_HAND = new Set(['describe', 'reload', 'sheet_auto', 'card_answer', 'card_skip', ORDER_TAP, FILTER_TAP, OPENING_TAP, DEFAULT_TAP]);
+// rule's fill, not the switches a description opens with, not what a card, a reload, the sheet moving by itself or the
+// app leaving and coming back wrote. A default he takes (by 'learned' or 'written') is his tap; so is a scroll's rest.
+const NOT_BY_HAND = new Set(['describe', 'reload', 'sheet_auto', 'card_answer', 'card_skip', ORDER_TAP, FILTER_TAP, OPENING_TAP, DEFAULT_TAP, HIDDEN_TAP, SHOWN_TAP]);
 export const byHand = (tap) => tap.by !== 'rule' && !NOT_BY_HAND.has(tap.kind);
 // The results list as drawn at tap i of a description (Log 11.115): the last list carried at or before it; null when
 // none was carried, before the list was drawn or by a Log before 11.115.
