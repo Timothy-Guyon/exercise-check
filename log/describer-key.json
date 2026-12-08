@@ -1,7 +1,7 @@
 {
  "format": "2b29e7261d",
- "version": "10.116",
- "date": "2026-12-07",
+ "version": "10.117",
+ "date": "2026-12-08",
  "attributes": [
   {
    "key": "movement",
@@ -20244,9 +20244,39 @@
      "$in": [
       "pulldown"
      ]
+    },
+    "mover": {
+     "$in": [
+      "body"
+     ],
+     "$nin": [
+      "load"
+     ],
+     "$exists": true
     }
    },
-   "ask": "Which way do your hands travel relative to your body?",
+   "ask": "Which way do you pull, relative to your body?",
+   "answers": [
+    {
+     "value": "vertical",
+     "words": "straight down"
+    },
+    {
+     "value": "decline",
+     "words": "down and toward you"
+    }
+   ]
+  },
+  {
+   "of": "relative_direction",
+   "when": {
+    "movement": {
+     "$in": [
+      "pulldown"
+     ]
+    }
+   },
+   "ask": "Which way do you pull the load, relative to your body?",
    "answers": [
     {
      "value": "vertical",
@@ -20293,7 +20323,7 @@
      ]
     }
    },
-   "ask": "Which way do your hands travel relative to your body?",
+   "ask": "Which way do you pull the load, relative to your body?",
    "answers": [
     {
      "value": "decline",
@@ -20309,7 +20339,51 @@
     },
     {
      "value": "upright",
-     "words": "straight up"
+     "words": "straight up, close to your body"
+    }
+   ]
+  },
+  {
+   "of": "relative_direction",
+   "when": {
+    "movement": {
+     "$in": [
+      "press"
+     ]
+    },
+    "joints": {
+     "$in": [
+      "shoulder",
+      "elbow"
+     ]
+    },
+    "mover": {
+     "$in": [
+      "body"
+     ],
+     "$nin": [
+      "load"
+     ],
+     "$exists": true
+    }
+   },
+   "ask": "Which way do you push, relative to your body?",
+   "answers": [
+    {
+     "value": "vertical",
+     "words": "straight overhead"
+    },
+    {
+     "value": "incline",
+     "words": "angled up toward your head"
+    },
+    {
+     "value": "horizontal",
+     "words": "straight out from your chest"
+    },
+    {
+     "value": "decline",
+     "words": "angled down toward your hips"
     }
    ]
   },
@@ -20328,7 +20402,7 @@
      ]
     }
    },
-   "ask": "Which way do your hands travel relative to your body?",
+   "ask": "Which way do you push the load, relative to your body?",
    "answers": [
     {
      "value": "vertical",
@@ -20519,7 +20593,7 @@
   },
   {
    "of": "relative_direction",
-   "says": "Follow your hands or legs as you push, pull or raise, and judge the path against your torso, not the floor.",
+   "says": "Judge the path against your torso, not the floor, as if you were standing upright.",
    "answers": [
     {
      "value": "vertical",
