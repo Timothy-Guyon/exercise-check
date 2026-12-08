@@ -1,6 +1,6 @@
 {
  "format": "2b29e7261d",
- "version": "10.118",
+ "version": "10.119",
  "date": "2026-12-08",
  "attributes": [
   {
@@ -18684,6 +18684,30 @@
    "fill": {
     "activity_type": [
      "single"
+    ]
+   }
+  },
+  {
+   "when": {
+    "cable_attachment": {
+     "$in": [
+      "rope",
+      "v-grip",
+      "wide bar",
+      "ez bar",
+      "lat bar"
+     ]
+    },
+    "movement": {
+     "$exists": true,
+     "$nin": [
+      "curl"
+     ]
+    }
+   },
+   "fill": {
+    "load_position": [
+     "hands"
     ]
    }
   }
