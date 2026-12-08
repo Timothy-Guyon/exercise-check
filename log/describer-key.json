@@ -1,6 +1,6 @@
 {
  "format": "2b29e7261d",
- "version": "10.117",
+ "version": "10.118",
  "date": "2026-12-08",
  "attributes": [
   {
@@ -1077,6 +1077,7 @@
    "modality",
    "joints",
    "ankle_action",
+   "spine_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1095,6 +1096,7 @@
    "modality",
    "joints",
    "ankle_action",
+   "spine_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1111,6 +1113,7 @@
    "movement",
    "modality",
    "joints",
+   "spine_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1122,6 +1125,7 @@
    "modality",
    "joints",
    "ankle_action",
+   "spine_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1191,6 +1195,7 @@
    "modality",
    "joints",
    "ankle_action",
+   "spine_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1218,6 +1223,7 @@
    "modality",
    "joints",
    "ankle_action",
+   "spine_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1229,6 +1235,7 @@
    "modality",
    "joints",
    "ankle_action",
+   "spine_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1248,6 +1255,7 @@
    "modality",
    "joints",
    "ankle_action",
+   "spine_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1265,6 +1273,7 @@
    "modality",
    "joints",
    "ankle_action",
+   "spine_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1277,6 +1286,7 @@
    "modality",
    "joints",
    "ankle_action",
+   "spine_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1290,6 +1300,7 @@
    "modality",
    "joints",
    "ankle_action",
+   "spine_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1311,6 +1322,7 @@
    "modality",
    "joints",
    "ankle_action",
+   "spine_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1325,6 +1337,7 @@
    "modality",
    "joints",
    "ankle_action",
+   "spine_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1342,6 +1355,7 @@
    "modality",
    "joints",
    "ankle_action",
+   "spine_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1362,6 +1376,7 @@
    "modality",
    "joints",
    "ankle_action",
+   "spine_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1377,6 +1392,7 @@
    "modality",
    "joints",
    "ankle_action",
+   "spine_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1394,6 +1410,7 @@
    "modality",
    "joints",
    "ankle_action",
+   "spine_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1411,6 +1428,7 @@
    "modality",
    "joints",
    "ankle_action",
+   "spine_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1431,6 +1449,7 @@
    "modality",
    "joints",
    "ankle_action",
+   "spine_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1447,6 +1466,7 @@
    "modality",
    "joints",
    "ankle_action",
+   "spine_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1464,6 +1484,7 @@
    "modality",
    "joints",
    "ankle_action",
+   "spine_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1484,6 +1505,7 @@
    "modality",
    "joints",
    "ankle_action",
+   "spine_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1505,6 +1527,7 @@
    "joints",
    "ankle_action",
    "elbow_action",
+   "spine_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -1525,7 +1548,9 @@
    "load_source",
    "machine_type"
   ],
-  "activity_type": [],
+  "activity_type": [
+   "movement"
+  ],
   "target": [
    "movement",
    "modality",
@@ -1611,6 +1636,7 @@
    "ankle_action",
    "shoulder_action",
    "elbow_action",
+   "spine_action",
    "load_source",
    "machine_type",
    "bar_type",
@@ -18543,6 +18569,123 @@
    "offer": [
     "machine"
    ]
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "crunch"
+     ]
+    },
+    "cable_attachment": {
+     "$in": [
+      "rope",
+      "straight bar",
+      "v-grip",
+      "wide bar",
+      "d-handle",
+      "ez bar",
+      "lat bar"
+     ]
+    },
+    "joints": {
+     "$exists": true,
+     "$nin": [
+      "hip"
+     ]
+    }
+   },
+   "fill": {
+    "load_position": [
+     "hands"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "crunch"
+     ]
+    }
+   },
+   "skip": [
+    "relative_direction"
+   ]
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "crunch"
+     ]
+    },
+    "spine_action": {
+     "$exists": true,
+     "$in": [
+      "flexion"
+     ],
+     "$nin": [
+      "rotation",
+      "lateral flexion"
+     ]
+    },
+    "cable_attachment": {
+     "$in": [
+      "straight bar",
+      "wide bar",
+      "ez bar",
+      "lat bar",
+      "v-grip",
+      "rope"
+     ]
+    },
+    "$or": [
+     {
+      "posture": {
+       "$exists": false
+      }
+     },
+     {
+      "posture": {
+       "$exists": true,
+       "$nin": [
+        "leaning away",
+        "leaning toward"
+       ]
+      }
+     }
+    ]
+   },
+   "fill": {
+    "laterality": [
+     "bilateral"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "pulldown",
+      "fly",
+      "reverse fly",
+      "abduction",
+      "adduction",
+      "shrug",
+      "side bend",
+      "run",
+      "walk",
+      "cycle",
+      "ski"
+     ]
+    }
+   },
+   "fill": {
+    "activity_type": [
+     "single"
+    ]
+   }
   }
  ],
  "defaults": [
@@ -19784,6 +19927,51 @@
    "default": {
     "elbow_position": [
      "overhead"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "crunch"
+     ]
+    }
+   },
+   "default": {
+    "spine_action": [
+     "flexion"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$in": [
+      "crunch"
+     ]
+    },
+    "spine_action": {
+     "$in": [
+      "flexion"
+     ]
+    }
+   },
+   "default": {
+    "laterality": [
+     "bilateral"
+    ]
+   }
+  },
+  {
+   "when": {
+    "movement": {
+     "$exists": true
+    }
+   },
+   "default": {
+    "activity_type": [
+     "single"
     ]
    }
   }
