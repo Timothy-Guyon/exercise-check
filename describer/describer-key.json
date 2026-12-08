@@ -1,6 +1,6 @@
 {
  "format": "2b29e7261d",
- "version": "10.119",
+ "version": "10.120",
  "date": "2026-12-08",
  "attributes": [
   {
@@ -18576,37 +18576,6 @@
      "$in": [
       "crunch"
      ]
-    },
-    "cable_attachment": {
-     "$in": [
-      "rope",
-      "straight bar",
-      "v-grip",
-      "wide bar",
-      "d-handle",
-      "ez bar",
-      "lat bar"
-     ]
-    },
-    "joints": {
-     "$exists": true,
-     "$nin": [
-      "hip"
-     ]
-    }
-   },
-   "fill": {
-    "load_position": [
-     "hands"
-    ]
-   }
-  },
-  {
-   "when": {
-    "movement": {
-     "$in": [
-      "crunch"
-     ]
     }
    },
    "skip": [
@@ -18691,17 +18660,15 @@
    "when": {
     "cable_attachment": {
      "$in": [
-      "rope",
-      "v-grip",
-      "wide bar",
-      "ez bar",
-      "lat bar"
+      "rope"
      ]
     },
-    "movement": {
+    "joints": {
      "$exists": true,
      "$nin": [
-      "curl"
+      "hip",
+      "knee",
+      "ankle"
      ]
     }
    },
