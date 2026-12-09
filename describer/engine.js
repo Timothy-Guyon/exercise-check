@@ -4,7 +4,10 @@
 // How this code reads a Key's parts: a number the build's format hash takes in, raised by hand whenever the same parts
 // are read a new way, so an older build never takes a Key written for the new reading. 2 came with the said lines'
 // "a word is said once at its place" (said-once.md); the said lines left the Key in no-built-names.md, the number stays.
-export const READING = 2;
+// 3 is raised for a second reason (saved-exercise.md, the conversion): it marks the builds that may write under a Key.
+// A build from before it writes a saved Exercise without what was selected, so it must never take a Key served after
+// the conversion; the server then refuses its sends for a name the desk has written under that Key, until it reloads.
+export const READING = 3;
 export const LOGIC = ['$and', '$or', '$nor'];
 export const FIELD_OPS = ['$eq', '$ne', '$in', '$nin', '$all', '$size', '$exists', '$not', '$elemMatch'];
 export const ONE_VALUE_OPS = ['$eq', '$ne', '$in', '$nin', '$not'];
@@ -109,8 +112,14 @@ export function readAnswers(c) {
 // from the server's old rows (reread.md, the marked compromise). Taps, marks and typed words keep their words.
 export const renamedExercise = (e) => {
     const read = readAnswers(e.coords);
-    return renamedId({ ...e, coords: read.answers, derived: (e.derived || []).map(renamedKey).filter((k) => !read.decided.includes(k)),
-        ...(e.removed && { removed: renamedCoords(e.removed) }),
+    const removed = e.removed && renamedCoords(e.removed);
+    // What it holds as selected, read as its stored options are; its option set is then read from the held Key, not from
+    // what was stored.
+    const selected = e.selected && pruneOff(readAnswers(e.selected).answers);
+    const now = selected && stored(selected, removed ?? {});
+    return renamedId({ ...e, coords: now ? now.coords : read.answers, derived: now ? now.derived : (e.derived || []).map(renamedKey).filter((k) => !read.decided.includes(k)),
+        ...(selected && { selected }),
+        ...(removed && { removed }),
         ...(read.decided.length && !e.was && { was: e.coords }),
         ...(e.edits && { edits: e.edits.map((x) => renamedId({ ...x, before: readAnswers(x.before).answers, after: readAnswers(x.after).answers, taps: (x.taps || []).map(renamedTap) })) }) });
 };
@@ -174,6 +183,10 @@ let ATTR = new Map();
 // tree, a typed one or any option of a question with none, is a set of one with nothing above it.
 export const within = (q, a) => RELATED.get(q)?.within.get(a) ?? new Set([a]);
 export const above = (q, a) => RELATED.get(q)?.above.get(a) ?? new Set();
+// Whether a list's options make option v true on it: a role counts upward, so a muscle, or a part of it, in a role
+// makes that muscle true there, and a coarser one doesn't. Read by the flags sort (flags.ts) and by the cases of a
+// saved exercise (cases.ts), so a tick is settled the same way in both.
+export const holdsIn = (q, vs, v) => vs.some((w) => w === v || within(q, v).has(w));
 // The answers directly under one, in order: none where q's answers form no tree.
 export const childrenOf = (q, a) => RELATED.get(q)?.children[a] ?? [];
 // Whether an option draws as a parent though it shows no children: a root of a relation whose every root is a parent.
@@ -352,10 +365,18 @@ export function removedOf(own) {
 // filter's picks and fills in one list, so they are told apart here; the shape it bends from stores the picks apart.
 // Its cost: on reopening, a pick the rules also give leaves once its rule stops giving it.
 export function heldOf(ex) {
+    // An Exercise that holds what was selected is not worked back out of its option set (SPEC.md, the expand step).
+    if (ex.selected)
+        return { picks: { ...ex.selected }, removed: ex.removed ?? {} };
     const derived = ex.derived || [];
     const own = Object.fromEntries(Object.entries(ex.coords).filter(([k, vs]) => !derived.includes(k) && (vs.length > 0 || severalLists(k))));
     const removed = ex.removed ?? {};
-    const picks = Object.fromEntries(Object.entries(own).filter(([, vs]) => vs.length));
+    return { picks: lessGiven(Object.fromEntries(Object.entries(own).filter(([, vs]) => vs.length)), removed), removed };
+}
+// Of a filter of several options, the ones the rules do not give beside the rest: how an Exercise saved before the
+// expand step, which holds a filter's selected options and fills in one list, has the two told apart at a reopening.
+function lessGiven(from, removed) {
+    const picks = { ...from };
     for (const k of Object.keys(picks)) {
         if (!isMulti(k))
             continue;
@@ -369,7 +390,7 @@ export function heldOf(ex) {
         if (!picks[k].length)
             delete picks[k];
     }
-    return { picks, removed };
+    return picks;
 }
 // A landed description read as picks and removed lists (piece 2): its options less the emptied lists, and per filter
 // the removed list its last option tap carried; a trail from before piece 2 carries none and is read through
@@ -697,11 +718,12 @@ export function coordKey(coords) {
 }
 // What Save stores from a response's answers: the options with their fills, the kind, and the target from the
 // rule that fires when none was tapped; the derived are the filters the response did not answer itself.
+// With removed lists (the Log), it also returns `selected`, the response's own options, which is what the Exercise holds.
 export function stored(own, removed) {
     const view = withFills(own, removed);
-    return { coords: { ...view.coords }, derived: [...view.filled], ...(removed ? { removed: pruneOff(removed) } : {}) };
+    return { coords: { ...view.coords }, derived: [...view.filled], ...(removed ? { selected: pruneOff(own), removed: pruneOff(removed) } : {}) };
 }
-const pruneOff = (t) => Object.fromEntries(Object.entries(t).filter(([, vs]) => vs.length));
+function pruneOff(t) { return Object.fromEntries(Object.entries(t).filter(([, vs]) => Array.isArray(vs) && vs.length)); }
 // An edit's option set (version 10.6): stored as a response's Save stores them, an option cleared in the edit left out,
 // except, before piece 2, a muscle role, kept empty so a fill removed stays off on the next edit (version 10.37; since
 // piece 2 `removed` keeps it off); an option the Exercise had derived stays marked derived while the edit leaves it as it was.
@@ -710,7 +732,7 @@ export function edited(ex, own, removed) {
     const coords = Object.fromEntries(Object.entries(s.coords).filter(([k, vs]) => vs.length || (!removed && severalLists(k))));
     const unchanged = (k) => coordKey({ [k]: ex.coords[k] || [] }) === coordKey({ [k]: coords[k] || [] });
     const derived = [...ex.derived.filter((k) => has(coords, k) && unchanged(k)), ...s.derived.filter((k) => has(coords, k))];
-    return { coords, derived: [...new Set(derived)], ...(s.removed ? { removed: s.removed } : {}) };
+    return { coords, derived: [...new Set(derived)], ...(s.selected ? { selected: s.selected } : {}), ...(s.removed ? { removed: s.removed } : {}) };
 }
 // What a card or a set line shows: every filter with its option, in the Key's filter order (version 10.23; until
 // then the target first, then the movement, by this code); of the muscles, the target only (version 8). Each line of a
@@ -1320,66 +1342,108 @@ export function skipsIn(taps) {
     }
     return out;
 }
-// A note on a filter (Log 11.118, log-finder-feed.md "A note on a filter"; the founder, 6 Dec 2026 23:26 UTC: "an
-// affordance to add a note to the question that's scoped to the question and the set being logged or the question and
-// the exercise that gets logged"). A note is a tap, and the note that stands is worked out from the taps: per hold, by
-// the filter's first key, the later tap replaces the earlier and empty words remove it. The card shows one note; a
-// switch of hold is written as two taps, the old hold emptied, then the new one.
-export const NOTE_TAP = 'filter_note';
-export function notesIn(taps, on) {
+// Notes (log-finder-feed.md "A set's note, an exercise's note, a filter's note"; the founder, 9 Dec 2026 03:04 UTC:
+// "The filter scoped box should be in the filter card. The set scoped box should be on the set card ... The exercise
+// scoped box should be on the exercise detail page"). Each note is a tap and the note that stands is worked out from
+// the taps: the later tap replaces the earlier and empty words remove it. A filter's note (FILTER_NOTE_TAP, from Log
+// 11.118) is keyed by the filter's first key and stands on that filter for every exercise; a set's or an exercise's
+// note (NOTE_TAP) is one plain note, keyed by nothing.
+export const FILTER_NOTE_TAP = 'filter_note';
+export const NOTE_TAP = 'note';
+const byTime = (a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0);
+// A filter's notes, by the filter's first key.
+export function notesIn(taps) {
     const out = {};
     for (const tap of taps) {
-        if (tap.kind !== NOTE_TAP || tap.on !== on || !tap.attr)
+        if (tap.kind !== FILTER_NOTE_TAP || tap.on !== 'filter' || !tap.attr)
             continue;
         const q = answersOf(tap.attr)[0];
         if (tap.text)
-            out[q] = { q, on, text: tap.text, t: tap.t };
+            out[q] = tap.text;
         else
             delete out[q];
     }
     return out;
 }
+// A set's or an exercise's one note.
+export function noteIn(taps, on) {
+    let out = '';
+    for (const tap of taps)
+        if (tap.kind === NOTE_TAP && tap.on === on)
+            out = tap.text ?? '';
+    return out;
+}
 // A sitting that ended in Close: its last tap is `cancel`.
 export const cancelled = (x) => x.taps?.[x.taps.length - 1]?.kind === 'cancel';
-// The note taps of every sitting whose notes stand on one exercise or one set, oldest first (for notes only: closed
-// Edits count here, so it is no reader of answers). On exercise X (a survivor's id),
-// where each sitting left its set: a response that landed on X; one closed while the slot held X (its `cancel`
-// tap's exerciseId); every Edit of an exercise that survives as X, closed ones too, since Close in Edit Set keeps the
-// set on its exercise; a Move onto X. A Move's `from` is never followed, so a variation starts with no notes. On set S:
-// the response that logged it, the Edits not closed whose `edit` or `save` tap names it (Save with new numbers puts
-// a copy of the set in its place), and the Moves that carry it.
+// The note taps that stand on one set or one exercise, oldest first.
+// On set S: the response that logged it, the Edits not closed whose `edit` or `save` tap names it (Save with new numbers
+// puts a copy of the set in its place), and the Moves that carry it. Written in Log a Set before the set exists, a
+// set's note rides in the open description; Close leaves it on no set.
+// On exercise X (a survivor's id): an exercise's note carries `exerciseId`, the saved exercise whose page it was written
+// on, and stands on what that survives as, from any sitting however it ended. One with no `exerciseId` was written on a
+// new exercise's page and stands on the exercise its sitting made (X's description, or the Move that made X); on none
+// when the sitting landed on a saved exercise or was closed, as a typed name does.
 export function noteTapsOn(s, at) {
     const find = (id) => s.exercises.find((e) => e.id === id);
-    const sittings = [];
+    const notes = (taps, on) => taps.filter((t) => t.kind === NOTE_TAP && t.on === on);
     if ('exercise' in at) {
         const X = at.exercise;
         const is = (id) => !!id && survivorOf(find, id) === X;
+        const made = s.exercises.filter((e) => is(e.id));
+        const out = [];
+        const take = (taps, mine) => { for (const t of notes(taps, 'exercise'))
+            if (t.exerciseId ? is(t.exerciseId) : mine)
+                out.push(t); };
         for (const d of s.descriptions)
-            if (d.abandoned ? cancelled(d) && is(d.taps[d.taps.length - 1].exerciseId) : is(d.exerciseId))
-                sittings.push(d.taps);
-        for (const e of s.exercises)
-            if (is(e.id))
-                for (const x of e.edits ?? [])
-                    sittings.push(x.taps);
-        for (const m of s.moves)
-            if (is(m.to))
-                sittings.push(m.taps);
-    }
-    else {
-        const S = at.set;
-        const row = s.sets.find((x) => x.id === S);
-        const d = row?.descriptionId ? s.descriptions.find((x) => x.id === row.descriptionId) : undefined;
-        if (d)
-            sittings.push(d.taps);
+            take(d.taps, made.some((e) => e.descriptionId === d.id) && !d.abandoned);
         for (const e of s.exercises)
             for (const x of e.edits ?? [])
-                if (!cancelled(x) && x.taps.some((t) => (t.kind === 'edit' || t.kind === 'save') && t.sets?.includes(S)))
-                    sittings.push(x.taps);
+                take(x.taps, false);
         for (const m of s.moves)
-            if (m.sets.includes(S))
-                sittings.push(m.taps);
+            take(m.taps, made.some((e) => e.moveId === m.id));
+        return out.sort(byTime);
     }
-    return sittings.flat().filter((t) => t.kind === NOTE_TAP).sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
+    const S = at.set;
+    const row = s.sets.find((x) => x.id === S);
+    const sittings = [];
+    const d = row?.descriptionId ? s.descriptions.find((x) => x.id === row.descriptionId) : undefined;
+    if (d)
+        sittings.push(d.taps);
+    for (const e of s.exercises)
+        for (const x of e.edits ?? [])
+            if (!cancelled(x) && x.taps.some((t) => (t.kind === 'edit' || t.kind === 'save') && t.sets?.includes(S)))
+                sittings.push(x.taps);
+    for (const m of s.moves)
+        if (m.sets.includes(S))
+            sittings.push(m.taps);
+    return notes(sittings.flat(), 'set').sort(byTime);
+}
+// The filter-note taps of every sitting of the lifter, closed and abandoned ones too, oldest first: a filter's note
+// stands from any of them, on that filter for every exercise, until he empties it.
+export function everyFilterNoteTap(s) {
+    const all = [...s.descriptions.map((d) => d.taps), ...s.exercises.flatMap((e) => (e.edits ?? []).map((x) => x.taps)), ...s.moves.map((m) => m.taps)];
+    return all.flat().filter((t) => t.kind === FILTER_NOTE_TAP).sort(byTime);
+}
+// The taps that answered an Exercise (until 9 Dec 2026 log/App.tsx's tapsOf): its response's, or the Move's that made it
+// after the taps of the one it came from, then its edits' not closed. Read by the Log (editExercise, describeFrom) and
+// by exerciseSkips.
+export function trailOf(s, ex, depth = 0) {
+    const move = ex.moveId ? s.moves.find((m) => m.id === ex.moveId) : undefined;
+    const fromEx = move && depth < 20 ? s.exercises.find((x) => x.id === move.from) : undefined;
+    const made = move ? [...(fromEx ? trailOf(s, fromEx, depth + 1) : []), ...move.taps] : s.descriptions.find((d) => d.id === ex.descriptionId)?.taps || [];
+    return [...made, ...(ex.edits || []).filter((e) => !cancelled(e)).flatMap((e) => e.taps)];
+}
+// The filters an Exercise holds answered "not sure" or "doesn't apply" (Log 11.57; until 9 Dec 2026 the reading inside
+// log/App.tsx's skipsOf): read from its own trail and, in the order they started, the later responses that landed a set
+// on it and its edits (skipsIn), less any filter it holds an option for. The one reader of an exercise's skips: the Log
+// carries them into the filter list as `card_skip` taps, and the desk reads them as cases (cases.ts).
+export function exerciseSkips(s, ex) {
+    const find = (id) => s.exercises.find((e) => e.id === id);
+    const landed = s.descriptions.filter((d) => !d.abandoned && d.id !== ex.descriptionId && !!d.exerciseId && survivorOf(find, d.exerciseId) === ex.id);
+    const later = [...landed.map((d) => ({ at: d.startedAt, taps: d.taps })), ...(ex.edits || []).filter((e) => !cancelled(e)).map((e) => ({ at: e.startedAt || e.t, taps: e.taps }))]
+        .sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+    const skips = skipsIn([...trailOf(s, { ...ex, edits: [] }), ...later.flatMap((x) => x.taps)]);
+    return Object.fromEntries(Object.entries(skips).filter(([q]) => answersOf(q).every((k) => !(ex.coords[k] || []).length)));
 }
 export function answerOrder(taps, present, keyOrder) {
     const at = {};

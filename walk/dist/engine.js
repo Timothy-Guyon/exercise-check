@@ -4,7 +4,10 @@
 // How this code reads a Key's parts: a number the build's format hash takes in, raised by hand whenever the same parts
 // are read a new way, so an older build never takes a Key written for the new reading. 2 came with the said lines'
 // "a word is said once at its place" (said-once.md); the said lines left the Key in no-built-names.md, the number stays.
-export const READING = 2;
+// 3 is raised for a second reason (saved-exercise.md, the conversion): it marks the builds that may write under a Key.
+// A build from before it writes a saved Exercise without what was selected, so it must never take a Key served after
+// the conversion; the server then refuses its sends for a name the desk has written under that Key, until it reloads.
+export const READING = 3;
 export const LOGIC = ['$and', '$or', '$nor'];
 export const FIELD_OPS = ['$eq', '$ne', '$in', '$nin', '$all', '$size', '$exists', '$not', '$elemMatch'];
 export const ONE_VALUE_OPS = ['$eq', '$ne', '$in', '$nin', '$not'];
