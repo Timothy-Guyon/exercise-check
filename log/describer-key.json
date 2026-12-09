@@ -1,7 +1,7 @@
 {
- "format": "2b29e7261d",
- "version": "10.120",
- "date": "2026-12-08",
+ "format": "7378f59f69",
+ "version": "10.121",
+ "date": "2026-12-09",
  "attributes": [
   {
    "key": "movement",
@@ -21203,5 +21203,87 @@
   "tibialis": 260,
   "peroneals": 165,
   "calves": 1050
- }
+ },
+ "muscle_opposites": [
+  [
+   "biceps",
+   "triceps"
+  ],
+  [
+   "brachialis",
+   "triceps"
+  ],
+  [
+   "brachioradialis",
+   "triceps"
+  ],
+  [
+   "quads",
+   "hamstrings"
+  ],
+  [
+   "hip flexors",
+   "glutes"
+  ],
+  [
+   "abs",
+   "lower back"
+  ],
+  [
+   "wrist flexors",
+   "wrist extensors"
+  ],
+  [
+   "tibialis",
+   "calves"
+  ],
+  [
+   "adductors",
+   "abductors"
+  ],
+  [
+   "neck flexors",
+   "neck extensors"
+  ],
+  [
+   "upper chest",
+   "rear delts"
+  ],
+  [
+   "upper chest",
+   "upper back"
+  ],
+  [
+   "lower chest",
+   "rear delts"
+  ],
+  [
+   "lower chest",
+   "upper back"
+  ],
+  [
+   "front delts",
+   "rear delts"
+  ],
+  [
+   "upper chest",
+   "lats"
+  ],
+  [
+   "side delts",
+   "lats"
+  ],
+  [
+   "serratus",
+   "upper back"
+  ],
+  [
+   "tibialis",
+   "peroneals"
+  ],
+  [
+   "traps",
+   "lats"
+  ]
+ ]
 }
