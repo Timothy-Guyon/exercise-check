@@ -24,7 +24,7 @@
 // today's fills beside them, the reading the walk's rows are drawn from, so a case and its row never disagree. The two
 // share the engine's readers (holdsIn for a muscle counted upward, `written` for a default, canAsk and effectsOf), and
 // a strike-through is settled as the Log's crossStands settles it.
-import { heldOf, fillsOf, effectsOf, canAsk, answersOf, optionsOf, isMulti, holdsIn, written, cancelled, survivorOf, notesIn, noteTapsOn, exerciseSkips, aliasOfOne, nameOf, KEY, } from "./engine.js";
+import { heldOf, fillsOf, effectsOf, canAsk, answersOf, optionsOf, isMulti, holdsIn, written, cancelled, survivorOf, noteIn, noteTapsOn, exerciseSkips, aliasOfOne, nameOf, KEY, } from "./engine.js";
 import { standingRequirements, needsOwnName } from "./name-requirements.js";
 // Everything he said on this exercise, oldest first: the response it was saved from and each later one that landed a
 // set on it, its edits not closed (and those of an exercise merged into it), and a Move onto it. An edit the desk wrote
@@ -137,10 +137,14 @@ export function casesOf(s, e, reqs) {
     // A filter he answered "doesn't apply" or "not sure" and holds no option for (exerciseSkips, the one reader).
     for (const [q, why] of Object.entries(exerciseSkips(s, e)))
         add({ kind: why === 'doesnt_apply' ? 'doesnt_apply' : 'not_sure', filter: q, option: null, t: '', ...skipped(q) });
-    // A note on a filter, held on the exercise.
-    for (const n of Object.values(notesIn(noteTapsOn(s, { exercise: e.id }), 'exercise')))
-        if (n.text && n.text.trim())
-            add({ kind: 'note', filter: n.q, option: null, text: n.text.trim(), t: n.t, open: null });
+    // The exercise's note (Log 11.127, log-finder-feed.md "A set's note, an exercise's note, a filter's note"): one plain
+    // note, on no filter. A filter's note stands on the filter for every exercise, so it is no case of one exercise.
+    {
+        const taps = noteTapsOn(s, { exercise: e.id });
+        const text = noteIn(taps, 'exercise').trim();
+        if (text)
+            add({ kind: 'note', filter: null, option: null, text, t: [...taps].reverse().find((t) => t.on === 'exercise')?.t ?? '', open: null });
+    }
     // Its name. A standing rule's need comes first; a number that tells it apart is said only where no rule already asks.
     const shown = aliasOfOne(e, nameOf(e));
     const needs = needsOwnName([e], standingRequirements(reqs));
