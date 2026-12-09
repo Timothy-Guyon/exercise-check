@@ -3,8 +3,9 @@
 // Each row is one option or a run of options of one filter given at one tap:
 //   S selected, D a default he kept, F filled by a rule, R a rule gives it and the exercise holds it as removed.
 // reads = the rows whose options the rule or default line reads; lane = the gutter lane its line runs down, if read.
-import { holdKey, readKey, renamed, labelOf, answerWords, heldOf, fillsOf, matches, KEY, holdRulings, standingRulings, readAnswers, holdsAll, inNames, nameKey, inAskedOrder, aliasOfOne, nameOf } from "./engine.js";
-import { fresh, stateOf, rulingsOf, TABLES, RULING_TABLES } from "./rows.js";
+import { holdKey, readKey, renamed, labelOf, answerWords, answersOf, optionsOf, heldOf, fillsOf, matches, KEY, holdRulings, standingRulings, readAnswers, holdsAll, inNames, nameKey, inAskedOrder, aliasOfOne, nameOf } from "./engine.js";
+import { fresh, stateOf, rulingsOf, requirementsOf, TABLES, RULING_TABLES, REQUIREMENT_TABLES } from "./rows.js";
+import { casesOf } from "./cases.js";
 const lab = (k) => labelOf(k, []);
 // Where several lines give the same option on these options, the page shows the one that reads the fewest filters, the
 // simplest true reason; the line the engine fired first where they tie (the founder's "Doesn't just the rope tell us
@@ -42,7 +43,7 @@ function replay(e, order) {
         const on = defaults.filter((l) => l.default[k] && matches(before.coords, l.when));
         picks = { ...picks, [k]: held.picks[k] };
         const f = fillsOf(picks, removed);
-        lines.push({ t: 'S', n, filter: lab(k), option: held.picks[k].map((x) => answerWords(k, x, f.coords)).join(', ') });
+        lines.push({ t: 'S', n, filter: lab(k), option: held.picks[k].map((x) => answerWords(k, x, f.coords)).join(', '), k, vs: [...held.picks[k]] });
         if (on.length && !(before.fills[k] || []).length) {
             const value = [...new Set(on.flatMap((l) => l.default[k]))];
             const kept = value.length === held.picks[k].length && value.every((x) => held.picks[k].includes(x));
@@ -53,7 +54,7 @@ function replay(e, order) {
             for (const x of (f.fills[fk] || []).filter((y) => !(prev[fk] || []).includes(y))) {
                 const hit = f.fired.find((r) => (r.added[fk] || []).includes(x));
                 const line = simplest(fk, x, f.coords, hit ? KEY.lines[hit.at] : null);
-                lines.push({ t: 'F', n, filter: lab(fk), option: answerWords(fk, x, f.coords), conds: says(line ? [...new Set(named(line.when))] : [], f.coords) });
+                lines.push({ t: 'F', n, filter: lab(fk), option: answerWords(fk, x, f.coords), conds: says(line ? [...new Set(named(line.when))] : [], f.coords), k: fk, vs: [x] });
             }
         }
         // what a rule gives here that this exercise holds as removed (a muscle removed in one role is held off in every role)
@@ -66,7 +67,7 @@ function replay(e, order) {
                 toldOption.add(x);
                 const hit = open.fired.find((r) => (r.added[fk] || []).includes(x));
                 const line = simplest(fk, x, open.coords, hit ? KEY.lines[hit.at] : null);
-                lines.push({ t: 'R', n, filter: lab(fk), option: answerWords(fk, x, open.coords), conds: says(line ? [...new Set(named(line.when))] : [], open.coords) });
+                lines.push({ t: 'R', n, filter: lab(fk), option: answerWords(fk, x, open.coords), conds: says(line ? [...new Set(named(line.when))] : [], open.coords), k: fk, vs: [x] });
             }
         }
         prev = f.fills;
@@ -74,7 +75,7 @@ function replay(e, order) {
     for (const rk of Object.keys(removed))
         for (const x of removed[rk] || [])
             if (!toldOption.has(x))
-                unplaced.push({ t: 'R', n: 0, filter: lab(rk), option: x, conds: '' });
+                unplaced.push({ t: 'R', n: 0, filter: lab(rk), option: x, conds: '', k: rk, vs: [x] });
     return { lines, notInOrder, unplaced };
 }
 const optsOf = (text) => text.split(',').map((x) => x.trim());
@@ -102,7 +103,7 @@ function build(tag, lines) {
     const notes = [];
     for (const ln of lines) {
         if (ln.t === 'S')
-            rows.push({ id: '', kind: 'S', n: ln.n, filter: ln.filter, option: ln.option, opts: optsOf(ln.option), yes: [], blank: [], reads: [] });
+            rows.push({ id: '', kind: 'S', n: ln.n, filter: ln.filter, option: ln.option, opts: optsOf(ln.option), yes: [], blank: [], reads: [], k: ln.k, vs: [...ln.vs] });
         else if (ln.t === 'D') {
             const s = rows[rows.length - 1];
             if (ln.kept) {
@@ -121,6 +122,7 @@ function build(tag, lines) {
             if (last && last.kind === 'F' && last.n === ln.n && last.filter === ln.filter) {
                 last.opts.push(ln.option);
                 last.option = last.opts.join(', ');
+                last.vs.push(...ln.vs);
                 for (const y of c.yes)
                     if (!last.yes.some(([a, b]) => a === y[0] && b === y[1]))
                         last.yes.push(y);
@@ -129,13 +131,13 @@ function build(tag, lines) {
                         last.blank.push(b);
             }
             else
-                rows.push({ id: '', kind: 'F', n: ln.n, filter: ln.filter, option: ln.option, opts: [ln.option], yes: c.yes, blank: c.blank, reads: [] });
+                rows.push({ id: '', kind: 'F', n: ln.n, filter: ln.filter, option: ln.option, opts: [ln.option], yes: c.yes, blank: c.blank, reads: [], k: ln.k, vs: [...ln.vs] });
             if (!ln.conds)
                 notes.push(`no rule found for ${ln.filter} ${ln.option}`);
         }
         else {
             const c = splitConds(ln.conds);
-            rows.push({ id: '', kind: 'R', n: ln.n, filter: ln.filter, option: ln.option, opts: optsOf(ln.option), yes: c.yes, blank: c.blank, reads: [] });
+            rows.push({ id: '', kind: 'R', n: ln.n, filter: ln.filter, option: ln.option, opts: optsOf(ln.option), yes: c.yes, blank: c.blank, reads: [], k: ln.k, vs: [...ln.vs] });
         }
     }
     // a filled row's still-blank filters leave out any filter it reads an option of
@@ -198,7 +200,10 @@ function build(tag, lines) {
             o.blank = r.blank;
         return o;
     });
-    return { counts: { selected: count('S') + count('D'), defaults: count('D'), filled: count('F'), removed: count('R') }, rows: out, lanes: busy.length, notes };
+    // Each row's filter and options as the Key holds them, by row id, with the tap it belongs to (a fill and a removed
+    // option belong to the tap that gave them).
+    const keys = Object.fromEntries(rows.map((r) => [r.id, { filter: r.k, options: r.vs, n: r.n ?? 0 }]));
+    return { counts: { selected: count('S') + count('D'), defaults: count('D'), filled: count('F'), removed: count('R') }, rows: out, lanes: busy.length, notes, keys };
 }
 // The tap order: each selected filter in the order its first option was tapped on the exercise's response (the card's
 // options, on a response that opened from a card), with the index of that tap in the response's taps. Read from the
@@ -225,6 +230,7 @@ export function listed(s) {
 // The one place an exercise's walk is built. s = the lifter's record read from the rows; e = the exercise;
 // A row's id and the notes belong to this one exercise (build's tag is its id).
 // live = listed(s), made once by the caller.
+// `out` is the walk, as it has always been; `keys` and `seq` are for placing the exercise's cases on its rows.
 function walkOne(s, e, live) {
     const seq = tapOrder(s, e);
     const { lines, notInOrder, unplaced } = replay(e, seq.map((x) => lab(x.k)));
@@ -273,21 +279,116 @@ function walkOne(s, e, live) {
         const after = seq.findIndex((x) => x.at > cardTo);
         more.savedTap = { afterTap: seq.filter((x) => x.at < took).length, moreFrom: after < 0 ? seq.length + 1 : after + 1 };
     }
-    return { id: e.id, name: shown.text, createdAt: e.createdAt, sets, ...more, counts: b.counts, rows: b.rows, lanes: b.lanes, notInOrder, notes: b.notes };
+    return { out: { id: e.id, name: shown.text, createdAt: e.createdAt, sets, ...more, counts: b.counts, rows: b.rows, lanes: b.lanes, notInOrder, notes: b.notes }, keys: b.keys, seq };
+}
+// The tables of the rulings door the walk reads: the name rulings, and the rules that require a name.
+export const walkRulings = (table) => !!RULING_TABLES[table] || !!REQUIREMENT_TABLES[table];
+function place(s, e, w, cases) {
+    const rows = w.out.rows;
+    const first = (k) => (k ? answersOf(k)[0] : '');
+    const p = { name: [], on: {}, after: {}, end: [], notes: [], rest: [] };
+    const lastOfTap = (n) => { let last = ''; for (const r of rows)
+        if (w.keys[r.id].n === n)
+            last = r.id; return last; };
+    const d = s.descriptions.find((y) => y.id === e.descriptionId);
+    const byTaps = (q) => {
+        let at = -1;
+        (d?.taps || []).forEach((t, i) => { if (t.attr && first(t.attr) === first(q))
+            at = i; });
+        if (at < 0)
+            return null;
+        const n = w.seq.filter((x) => x.at < at).length;
+        return n ? lastOfTap(n) : '';
+    };
+    const lastRowOf = (q) => { let last = null; for (const r of rows)
+        if (r.kind !== 'R' && first(w.keys[r.id].filter) === first(q))
+            last = r.id; return last; };
+    const newRow = (q, group) => {
+        const at = lastRowOf(q) ?? byTaps(q);
+        if (at === null)
+            p.end.push(group);
+        else
+            (p.after[at] ||= []).push(group);
+    };
+    const noRow = (c) => { if (c.open === false)
+        p.rest.push(c);
+    else
+        p.end.push([c]); };
+    const struck = new Map();
+    for (const c of cases) {
+        const k = c.key.filter, v = c.key.option;
+        if (c.kind === 'needs_name' || c.kind === 'numbered' || c.kind === 'no_name')
+            p.name.push(c);
+        else if (c.kind === 'note')
+            p.notes.push(c);
+        else if (c.kind === 'cant_be_true')
+            (struck.get(first(k)) || struck.set(first(k), []).get(first(k))).push(c);
+        else if (c.kind === 'doesnt_apply' || c.kind === 'not_sure') {
+            if (c.open === false)
+                p.rest.push(c);
+            else
+                newRow(k, [c]);
+        }
+        else {
+            const removed = c.kind === 'removed';
+            const r = rows.find((x) => (x.kind === 'R') === removed && (removed ? first(w.keys[x.id].filter) === first(k) : w.keys[x.id].filter === k) && w.keys[x.id].options.includes(v));
+            if (r)
+                (p.on[r.id] ||= []).push(c);
+            else
+                noRow(c);
+        }
+    }
+    // One filter's struck options together, the open ones first, each part in the Key's order of options. A filter whose
+    // struck options are all settled has no row.
+    for (const [q, group] of struck) {
+        const at = (c) => { const i = optionsOf(c.key.filter).indexOf(c.key.option); return i < 0 ? 1e6 : i; };
+        group.sort((a, b) => Number(a.open === false) - Number(b.open === false) || at(a) - at(b));
+        if (group.every((c) => c.open === false))
+            p.rest.push(...group);
+        else
+            newRow(q, group);
+    }
+    return p;
 }
 // key = the served Key's JSON; rows = one lifter's rows as describer_since gives them, sittings included;
-// rulings = the group's name-ruling rows as describer_rulings gives them (for each name's entry). No hand input.
+// rulings = the group's rows as describer_rulings gives them, kept by walkRulings (each name's entry, and the rules that
+// require a name). No hand input.
 // prepare holds the Key and the rulings and reads the record once; `list` is what the page lists at open, and `one`
 // walks one exercise when its row first opens (walkOne stays the one place an exercise's walk is built).
+// Each listed exercise carries its cases (cases.ts casesOf, the one finding), and the list puts those with a case
+// still open first; inside each part the newest comes first, as before. `placed` says where each case of one exercise
+// sits on its card.
 export function prepare(key, rows, rulings) {
     holdKey(readKey(key));
     holdRulings(rulingsOf(rulings.filter((r) => !!RULING_TABLES[r.table])));
+    const reqs = requirementsOf(rulings.filter((r) => walkRulings(r.table)));
     const s = renamed(stateOf(rows.filter((r) => !!TABLES[r.table]), fresh()));
     const live = listed(s);
-    const list = live.map((e) => ({ id: e.id, name: aliasOfOne(e, nameOf(e)).text, createdAt: e.createdAt }));
-    const one = (id) => { const e = live.find((x) => x.id === id); if (!e)
-        throw new Error(`${id} is not listed`); return walkOne(s, e, live); };
-    return { keyVersion: String(KEY.version), list, one };
+    const shownCase = (e, c) => ({ ...c, filter: c.filter ? lab(c.filter) : null, option: c.filter && c.option ? answerWords(c.filter, c.option, e.coords) : null, key: { filter: c.filter, option: c.option } });
+    const all = live.map((e) => ({ id: e.id, name: aliasOfOne(e, nameOf(e)).text, createdAt: e.createdAt, cases: casesOf(s, e, reqs).map((c) => shownCase(e, c)) }));
+    const isOpen = (x) => x.cases.some((c) => c.open !== false);
+    const list = [...all.filter(isOpen), ...all.filter((x) => !isOpen(x))];
+    // An exercise is walked once, when its row first opens; `one` and `placed` read the same walk.
+    const walks = new Map();
+    const walked = (id) => {
+        const was = walks.get(id);
+        if (was)
+            return was;
+        const e = live.find((x) => x.id === id);
+        if (!e)
+            throw new Error(`${id} is not listed`);
+        const now = { e, w: walkOne(s, e, live) };
+        walks.set(id, now);
+        return now;
+    };
+    const one = (id) => walked(id).w.out;
+    const placed = (id) => { const { e, w } = walked(id); return place(s, e, w, all.find((x) => x.id === id).cases); };
+    return { keyVersion: String(KEY.version), list, one, placed };
+}
+// Everything the page draws, for comparing two readings by one sha256 (the page's #check and backlog.ts --check): each
+// exercise's walk, its cases and where they sit.
+export function whole(p) {
+    return { keyVersion: p.keyVersion, exercises: p.list.map((x) => p.one(x.id)), cases: p.list.map((x) => ({ id: x.id, cases: x.cases, placed: p.placed(x.id) })) };
 }
 export function walk(key, rows, rulings) {
     const p = prepare(key, rows, rulings);

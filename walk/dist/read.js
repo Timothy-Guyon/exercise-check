@@ -33,7 +33,9 @@ export async function readSince(server, code, tester, after = 0) {
 }
 // The group's name rulings as describer_rulings gives them (rows.ts RULING_TABLES): what a name's entry is read from.
 // `after` = the last seq already held (0 reads them all); a failed page throws, so a caller never holds half a read.
-export async function readRulingRows(server, code, after = 0) {
+// `keep` says which tables' rows the caller reads: the name rulings alone unless told (the Log); the Naming walk also
+// keeps the rules that require a name (rows.ts REQUIREMENT_TABLES), which come through the same door.
+export async function readRulingRows(server, code, after = 0, keep = (t) => !!RULING_TABLES[t]) {
     const rows = [];
     let seq = after;
     for (;;) {
@@ -41,7 +43,7 @@ export async function readRulingRows(server, code, after = 0) {
         if (!r.ok)
             throw new Error(String(r.status));
         const page = (await r.json());
-        rows.push(...(page.rows || []).filter((x) => !!RULING_TABLES[x.table]));
+        rows.push(...(page.rows || []).filter((x) => keep(x.table)));
         seq = Number(page.seq) || seq;
         if (!page.more)
             return { rows, seq };

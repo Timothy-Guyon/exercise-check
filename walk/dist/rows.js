@@ -414,6 +414,44 @@ export function candidatesOf(rows) {
         name: r.name === null || r.name === undefined ? null : String(r.name), source: String(r.source), t: String(r.proposed_at),
         ...(r.why == null ? {} : { why: String(r.why) }), ...(r.flag == null ? {} : { flag: String(r.flag) }), ...(Array.isArray(r.also) ? { also: r.also.map(String) } : {}) }));
 }
+// Name requirements (describer/name-requirements.md; the founder, 9 Dec 2026: "it could be super useful to make filter
+// based rules about requiring a name"): one option of one question that needs a name of its own, under every name
+// (`under` null) or under one ruled set, the options a name's entry holds. Kept apart from RULING_TABLES, as the
+// candidates are, so a phone drops these rows; the desk reads them. A row's id is the hash of what it says and when, so
+// the same row sent twice is one row, and two requirements written at one moment (or one and its withdrawal) never
+// share a key. Nothing is deleted:
+// a later row whose `stands` is false withdraws the requirement (name-requirements.ts `standingRequirements`).
+export const REQUIREMENT_TABLES = { name_requirements: ['id'] };
+export function requirementRows(reqs) {
+    const sets = [], rows = [];
+    const seen = new Set();
+    for (const q of reqs) {
+        const set = q.under ? ruledSetId(q.under) : null;
+        if (q.under && set && !seen.has(set)) {
+            seen.add(set);
+            sets.push({ table: 'ruled_sets', id: set });
+            for (const question of Object.keys(q.under).sort())
+                for (const value of [...new Set(q.under[question])].sort())
+                    sets.push({ table: 'ruled_set_answers', ruled_set: set, question, value });
+        }
+        rows.push({ table: 'name_requirements', id: hashOf([set ?? '', q.question, q.value, q.t, q.stands]), ruled_set: set, question: q.question, value: q.value, required_at: q.t, stands: q.stands, source: q.source, why: orNull(q.why) });
+    }
+    return [...sets.filter((r) => r.table === 'ruled_sets'), ...sets.filter((r) => r.table !== 'ruled_sets'), ...rows];
+}
+export function requirementsOf(rows) {
+    const answers = new Map();
+    for (const r of rows)
+        if (r.table === 'ruled_sets')
+            answers.set(String(r.id), {});
+    for (const r of rows)
+        if (r.table === 'ruled_set_answers') {
+            const c = answers.get(String(r.ruled_set));
+            if (c)
+                (c[String(r.question)] ||= []).push(String(r.value));
+        }
+    return rows.filter((r) => r.table === 'name_requirements' && (r.ruled_set == null || answers.has(String(r.ruled_set)))).map((r) => ({ under: r.ruled_set == null ? null : answers.get(String(r.ruled_set)),
+        question: String(r.question), value: String(r.value), t: String(r.required_at), stands: r.stands === true, source: String(r.source), ...(r.why == null ? {} : { why: String(r.why) }) }));
+}
 export function rulingsOf(rows) {
     const answers = new Map();
     for (const r of rows)

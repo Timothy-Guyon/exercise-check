@@ -205,7 +205,6 @@
   .spin { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid var(--line); border-top-color: var(--muted); animation: spin 0.9s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   ul.exs { list-style: none; margin: 0; padding: 0; background: var(--surface); border-radius: 18px; overflow: hidden; }
-  ul.exs[hidden] { display: none; }
   ul.exs > li { border-top: 1px solid var(--line); }
   ul.exs > li:first-child { border-top: 0; }
   .exh { font: inherit; color: inherit; background: none; border: 0; width: 100%; margin: 0; padding: 11px 16px; min-height: 60px; display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -221,6 +220,38 @@
   a.cmp { color: var(--accent); text-decoration: none; font-weight: 600; display: inline-block; padding: 12px 0; margin: -12px 0; }
   .exin .seqw { overflow-x: clip; }
   #check-out { overflow-wrap: anywhere; }
+
+  /* the backlog: the list in two parts, and each case on the row of its option. Open is in ink, settled is in grey. */
+  #list { display: flex; flex-direction: column; gap: 10px; }
+  #list[hidden] { display: none; }
+  h2.part { font-size: 15px; line-height: 1.3; font-weight: 650; letter-spacing: 0; color: var(--muted); padding: 0 16px; margin-top: 12px; }
+  h2.part:first-child { margin-top: 0; }
+  h2.part span { font-weight: 500; font-variant-numeric: tabular-nums; }
+  .exh .dt b { color: var(--ink); font-weight: 650; }
+  .exh .nm.none { color: var(--muted); font-weight: 500; }
+  .cs { display: block; font-size: 13.5px; line-height: 1.35; color: var(--muted); }
+  .cs.open { color: var(--ink); }
+  .cs b { font-weight: 700; }
+  ol.seq li > .cs { grid-column: 3 / -1; margin-top: -4px; }
+  ol.seq li.f > .fb ~ .cs, ol.seq li.r > .fb ~ .cs { margin-top: -11px; }
+  ol.seq li > .cs ~ .cs, ol.seq li.f > .fb ~ .cs ~ .cs, ol.seq li.r > .fb ~ .cs ~ .cs { margin-top: -6px; }
+  ol.seq li.c { align-items: start; }
+  ol.seq li.c > .cx { grid-column: 3 / -1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .cx .chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .cx .chips + .cs { margin-top: 4px; }
+  .flt { font-size: 13px; color: var(--muted); margin-right: 1px; }
+  .chip.x, ul.rest .chip { color: var(--muted); font-size: 13.5px; padding: 2px 9px; }
+  .chip.x.open { color: var(--ink); }
+  .chip.x s, ul.rest .chip s { text-decoration-thickness: 1.5px; }
+  .chip.none i, ol.seq .chip.none i { margin-right: 0; }
+  .exin p.case b { font-weight: 650; }
+  .exin p.case .chip { font-size: 13.5px; padding: 1px 9px; }
+  .said { display: flex; flex-direction: column; gap: 8px; }
+  .note.mine { color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
+  .note .when { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  ul.rest { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  ul.rest li { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+  .btn.next { width: 100%; margin-top: 4px; text-align: center; }
   @media (prefers-reduced-motion: reduce) {
     .exb { transition: none; }
     .exin { transition: opacity 0.25s ease-out; }
@@ -234,14 +265,14 @@
 
   <header>
     <h1>Naming walk</h1>
-    <p class="lede">Every exercise you saved, newest first. Tap one to read its rules.</p>
+    <p class="lede">Every exercise you saved. An exercise needs a look while today’s Key does not yet do something you ticked, struck through or answered in the Log, or while its name is not its own.</p>
     <p class="small" id="drawn"></p>
     <div class="stale" id="stale" hidden><span id="stale-text"></span><button type="button" class="btn" id="reload">Reload</button></div>
     <p class="small" id="check-out" hidden></p>
   </header>
 
   <div class="state" id="state" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span>Loading your exercises…</span></div>
-  <ul class="exs" id="list" hidden></ul>
+  <div id="list" hidden></div>
 
 </main>
 <script type="module" src="walk.js"></script>
