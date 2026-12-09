@@ -1,4 +1,9 @@
 import { hashOf } from "./hash.js";
+// An empty record, with a new phone id: the store's start, and what rows are laid onto (stateOf).
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+export function fresh() {
+    return { name: '', phone: newId(), exercises: [], descriptions: [], sets: [], values: {}, attributes: [], additions: [], moves: [], offers: [], settingChanges: [] };
+}
 // Each table's key, in the order rows are sent: a row's references are met by rows before it. The server's primary
 // keys are these with the lifter in front (the live project's migrations, from describer_rows on), and `keyOf` is how a phone knows a row as sent.
 export const TABLES = {

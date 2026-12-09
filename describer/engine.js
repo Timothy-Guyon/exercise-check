@@ -1558,6 +1558,7 @@ export const KEY_SHAPE = {
     starts: (s) => s === undefined || (isObject(s) && Object.values(s).every(isString)),
     // Absent on a Key from before the part.
     closest: maybe(isClosest),
+    muscle_opposites: (m) => m === undefined || (Array.isArray(m) && m.every((p) => Array.isArray(p) && p.length === 2 && p.every((x) => typeof x === 'string'))),
     muscle_sizes: (m) => m === undefined || (isObject(m) && Object.values(m).every((v) => typeof v === 'number' && v > 0)),
     help: (h) => listOf((x) => isObject(x) && isString(x.of) && isString(x.says)
         && (x.answers === undefined || listOf((a) => isObject(a) && isString(a.value) && isString(a.says))(x.answers)))(h),
