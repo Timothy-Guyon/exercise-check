@@ -3,9 +3,10 @@
 // Each row is one option or a run of options of one filter given at one tap:
 //   S selected, D a default he kept, F filled by a rule, R a rule gives it and the exercise holds it as removed.
 // reads = the rows whose options the rule or default line reads; lane = the gutter lane its line runs down, if read.
-import { holdKey, readKey, renamed, labelOf, answerWords, answersOf, optionsOf, heldOf, fillsOf, matches, KEY, holdRulings, standingRulings, readAnswers, holdsAll, inNames, nameKey, inAskedOrder, aliasOfOne, nameOf } from "./engine.js";
+import { holdKey, readKey, renamed, labelOf, answerWords, answersOf, optionsOf, heldOf, fillsOf, optionSetOf, survivorOf, notesIn, everyFilterNoteTap, matches, KEY, holdRulings, standingRulings, readAnswers, holdsAll, inNames, nameKey, inAskedOrder, aliasOfOne, nameOf } from "./engine.js";
 import { fresh, stateOf, rulingsOf, requirementsOf, TABLES, RULING_TABLES, REQUIREMENT_TABLES } from "./rows.js";
 import { casesOf } from "./cases.js";
+import { fewApart } from "./review.js";
 const lab = (k) => labelOf(k, []);
 // Where several lines give the same option on these options, the page shows the one that reads the fewest filters, the
 // simplest true reason; the line the engine fired first where they tie (the founder's "Doesn't just the rope tell us
@@ -317,7 +318,7 @@ function place(s, e, w, cases) {
     const struck = new Map();
     for (const c of cases) {
         const k = c.key.filter, v = c.key.option;
-        if (c.kind === 'needs_name' || c.kind === 'numbered' || c.kind === 'no_name')
+        if (c.kind === 'needs_name' || c.kind === 'numbered' || c.kind === 'no_name' || c.kind === 'same_name')
             p.name.push(c);
         else if (c.kind === 'note')
             p.notes.push(c);
@@ -365,7 +366,9 @@ export function prepare(key, rows, rulings) {
     const s = renamed(stateOf(rows.filter((r) => !!TABLES[r.table]), fresh()));
     const live = listed(s);
     const shownCase = (e, c) => ({ ...c, filter: c.filter ? lab(c.filter) : null, option: c.filter && c.option ? answerWords(c.filter, c.option, e.coords) : null, key: { filter: c.filter, option: c.option } });
-    const all = live.map((e) => ({ id: e.id, name: aliasOfOne(e, nameOf(e)).text, createdAt: e.createdAt, cases: casesOf(s, e, reqs).map((c) => shownCase(e, c)) }));
+    const find = (id) => s.exercises.find((x) => x.id === id);
+    const setsOn = (id) => s.sets.filter((x) => !!x.exerciseId && survivorOf(find, x.exerciseId) === id).length;
+    const all = live.map((e) => ({ id: e.id, name: aliasOfOne(e, nameOf(e)).text, createdAt: e.createdAt, sets: setsOn(e.id), cases: casesOf(s, e, reqs).map((c) => shownCase(e, c)) }));
     const isOpen = (x) => x.cases.some((c) => c.open !== false);
     const list = [...all.filter(isOpen), ...all.filter((x) => !isOpen(x))];
     // An exercise is walked once, when its row first opens; `one` and `placed` read the same walk.
@@ -383,12 +386,30 @@ export function prepare(key, rows, rulings) {
     };
     const one = (id) => walked(id).w.out;
     const placed = (id) => { const { e, w } = walked(id); return place(s, e, w, all.find((x) => x.id === id).cases); };
-    return { keyVersion: String(KEY.version), list, one, placed };
+    // The pairs at most FEW filters apart, each exercise read as its option set (optionSetOf).
+    const opts = new Map(live.map((e) => [e.id, optionSetOf(e)]));
+    const order = (KEY.attributes || []).map((a) => a.key);
+    const side = (e, k) => {
+        const view = opts.get(e.id);
+        const picks = heldOf(e).picks[k] || [];
+        const vs = order.includes(k) ? inAskedOrder(k, view[k] || [], view) : (view[k] || []);
+        return vs.map((v) => ({ words: order.includes(k) ? answerWords(k, v, view) : v, filled: !picks.includes(v) }));
+    };
+    const pairs = fewApart(live, opts).map((p) => {
+        const a = find(p.a), b = find(p.b);
+        const ca = opts.get(p.a), cb = opts.get(p.b);
+        const held = (k) => (ca[k] || []).length > 0 || (cb[k] || []).length > 0;
+        const keys = [...order, ...[...new Set([...Object.keys(ca), ...Object.keys(cb)])].filter((k) => !order.includes(k))].filter(held);
+        return { a: p.a, b: p.b, kind: p.kind, differs: p.differs.length, filters: keys.map((k) => ({ filter: lab(k), a: side(a, k), b: side(b, k), differs: p.differs.includes(k), blank: p.blank[0].includes(k) || p.blank[1].includes(k) })) };
+    });
+    // His notes on a filter: each stands on its filter for every exercise, so it is no case of one exercise (cases.ts).
+    const filterNotes = Object.entries(notesIn(everyFilterNoteTap(s))).map(([k, text]) => ({ filter: lab(k), text }));
+    return { keyVersion: String(KEY.version), list, one, placed, pairs, filterNotes };
 }
-// Everything the page draws, for comparing two readings by one sha256 (the page's #check and backlog.ts --check): each
-// exercise's walk, its cases and where they sit.
+// Everything the pages draw, for comparing two readings by one sha256 (each page's #check and backlog.ts --check): each
+// exercise's walk, its cases and where they sit, the pairs few filters apart, and his notes on a filter.
 export function whole(p) {
-    return { keyVersion: p.keyVersion, exercises: p.list.map((x) => p.one(x.id)), cases: p.list.map((x) => ({ id: x.id, cases: x.cases, placed: p.placed(x.id) })) };
+    return { keyVersion: p.keyVersion, exercises: p.list.map((x) => p.one(x.id)), cases: p.list.map((x) => ({ id: x.id, cases: x.cases, placed: p.placed(x.id) })), pairs: p.pairs, filterNotes: p.filterNotes };
 }
 export function walk(key, rows, rulings) {
     const p = prepare(key, rows, rulings);

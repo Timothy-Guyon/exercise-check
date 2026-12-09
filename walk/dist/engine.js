@@ -373,6 +373,12 @@ export function heldOf(ex) {
     const removed = ex.removed ?? {};
     return { picks: lessGiven(Object.fromEntries(Object.entries(own).filter(([, vs]) => vs.length)), removed), removed };
 }
+// A saved Exercise's option set as today's Key reads it (decision 99): his selected options with today's fills, his
+// removed options left out. The one reader of it for the desk and its pages (cases.ts, walk.ts's pairs).
+export function optionSetOf(ex) {
+    const held = heldOf(ex);
+    return fillsOf(held.picks, held.removed).coords;
+}
 // Of a filter of several options, the ones the rules do not give beside the rest: how an Exercise saved before the
 // expand step, which holds a filter's selected options and fills in one list, has the two told apart at a reopening.
 function lessGiven(from, removed) {

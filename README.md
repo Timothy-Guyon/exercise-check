@@ -9,3 +9,4 @@ Short pages that ask a few friends to log their own exercises. This repo holds o
 `timeline/` is the timeline: every set saved in the Log, grouped by day, each with the name it was logged under. Open it with the group's code after the #.
 
 `walk/` is the Naming walk: one lifter's saved exercises, each with the taps that made it.
+`walk/review.html` is Exercises to review: one lifter's saved exercises that have something to review, with what put each there, and the pairs at most two filters apart.

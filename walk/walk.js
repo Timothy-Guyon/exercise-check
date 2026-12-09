@@ -9,6 +9,7 @@
 // The page draws what `prepare` found: it settles nothing, hides nothing and writes nothing.
 import { prepare, whole, walkRulings } from './dist/walk.js';
 import { readSince, readRulingRows, SERVER, GROUP_CODE, STORE } from './dist/read.js';
+import { SAID, COUNTED as COUNT_WORDS, nowWords } from './dist/case-words.js';
 
 var KEY_URL = '../log/describer-key.json';
 var WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
@@ -52,10 +53,10 @@ function failed(text) {
   $('again').addEventListener('click', start);
 }
 
-// ---- the cases, in the Log's own words (describer/backlog.ts prints the same kinds at the desk)
-var SAID = { should_be_filled: 'Should have been filled this way', should_be_default: 'Should have been the default', cant_be_true: 'You said: can\u2019t be true here', removed: 'You removed this', doesnt_apply: 'You said: doesn\u2019t apply', not_sure: 'You said: not sure' };
-var COUNTED = [['should_be_filled', 'should have been filled'], ['should_be_default', 'should have been the default'], ['cant_be_true', 'can\u2019t be true here'], ['removed', 'removed'], ['doesnt_apply', 'doesn\u2019t apply'], ['not_sure', 'not sure'], ['note', 'note', 'notes']];
-var NAMED = [['needs_name', 'needs a name of its own'], ['numbered', 'name ends in a number'], ['no_name', 'no name yet']];
+// ---- the cases, in the Log's own words (describer/case-words.ts, which the review page reads too; describer/backlog.ts
+// prints the same kinds at the desk)
+var COUNTED = Object.keys(COUNT_WORDS).filter(function (k) { return !COUNT_WORDS[k].name; }).map(function (k) { return [k, COUNT_WORDS[k].one, COUNT_WORDS[k].many]; });
+var NAMED = Object.keys(COUNT_WORDS).filter(function (k) { return COUNT_WORDS[k].name; }).map(function (k) { return [k, COUNT_WORDS[k].one]; });
 function isOpen(c) { return c.open !== false; }
 function openOf(x) { return x.cases.filter(isOpen); }
 // A list row's second line: "3 open: 2 should have been filled, 1 doesn't apply". Empty when nothing is open.
@@ -65,21 +66,6 @@ function openLine(x) {
   COUNTED.forEach(function (k) { var n = open.filter(function (c) { return c.kind === k[0]; }).length; if (n) parts.push(n + ' ' + (n > 1 && k[2] ? k[2] : k[1])); });
   NAMED.forEach(function (k) { if (open.some(function (c) { return c.kind === k[0]; })) parts.push(k[1]); });
   return '<b>' + open.length + ' open</b>: ' + esc(parts.join(', '));
-}
-// How today's Key stands on a case it has settled, n = how many options the line speaks of.
-function nowWords(c, n) {
-  var it = n > 1 ? 'these' : 'this';
-  switch (c.now) {
-    case 'fills': return 'Today\u2019s Key fills ' + it;
-    case 'default': return 'Today\u2019s Key makes ' + it + ' the default';
-    case 'removes': return 'Today\u2019s Key removes ' + it + ' here';
-    case 'not asked': return 'Today\u2019s Key no longer asks this filter here';
-    case 'not given': return 'With all your options, no rule gives ' + it + ' now';
-    case 'gone': return 'This exercise no longer holds ' + it;
-    case 'held': return 'You select ' + it + ' yourself now';
-    case 'not in key': return 'Today\u2019s Key no longer has ' + (c.option ? (n > 1 ? 'these options' : 'this option') : 'this filter');
-  }
-  return '';
 }
 function grouped(cs, keyOf) { // cases in runs that read alike, in the order first met
   var by = {}, order = [];
@@ -124,6 +110,7 @@ function nameLines(cs, baseItem) {
   return cs.map(function (c) {
     if (c.kind === 'needs_name') return '<p class="case"><b>Needs a name of its own.</b> Your rule says <span class="chip"><i>' + esc(c.filter) + '</i>' + esc(c.option) + '</span> needs its own name.' + (c.text ? ' An entry that names it exists (\u201c' + esc(c.text) + '\u201d), and this exercise still shows its older name.' : '') + '</p>';
     if (c.kind === 'numbered') return '<p class="case"><b>The name ends in a number.</b>' + (baseItem ? ' Only the number tells it apart from ' + esc(baseItem.name) + '.' : '') + '</p>';
+    if (c.kind === 'same_name') return '<p class="case"><b>Same name as another saved exercise.</b> ' + cap(w((c.others || []).length)) + ' other saved exercise' + ((c.others || []).length === 1 ? '' : 's') + ' show' + ((c.others || []).length === 1 ? 's' : '') + ' this name.</p>';
     return '<p class="case"><b>No name yet.</b></p>';
   }).join('');
 }
