@@ -1,44 +1,26 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-    <title>Workout log</title>
-    <!-- The link's card in Discord and other chats (describer/link-preview.md). The title is written out, since the export fills only the first title placeholder. Two compromises: og:image's address repeats app.json's experiments.baseUrl and the Pages host, so change all three together; and this file is Expo's own template, from npx expo customize, so it no longer follows Expo's when Expo is upgraded. -->
-    <meta property="og:title" content="Workout log: describe an exercise, log a set" />
-    <meta property="og:description" content="Tap answers about an exercise you did, then enter weight and reps. Opens in your browser: no app, no account, just your first name." />
-    <meta property="og:image" content="https://timothy-guyon.github.io/exercise-check/describer/preview-purple.png" />
-    <meta property="og:image:alt" content="A phone screen asking What resists?, with barbell, dumbbell, kettlebell, band, body weight, machine (picked) and sled" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#5f2d91" />
-    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
-    <style id="expo-reset">
-      /* These styles make the body full-height */
-      html,
-      body {
-        height: 100%;
-      }
-      /* These styles disable body scrolling if you are using <ScrollView> */
-      body {
-        overflow: hidden;
-      }
-      /* These styles make the root element full-height */
-      #root {
-        display: flex;
-        height: 100%;
-        flex: 1;
-      }
-    </style>
-  <link rel="icon" href="/exercise-check/describer/favicon.ico"/></head>
-
-  <body>
-    <!-- Use static rendering with Expo Router to support running without JavaScript. -->
-    <noscript>
-      You need to enable JavaScript to run this app.
-    </noscript>
-    <!-- The root element for your Expo app. -->
-    <div id="root"></div>
-  <script src="/exercise-check/describer/_expo/static/js/web/index-88db171ce627bc4b8fe4776726703bd8.js" defer></script>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workout log</title>
+<!-- The link's card in Discord and other chats: the Log's own, word for word, since a chat reads these tags and never runs the script below. -->
+<meta property="og:title" content="Workout log: describe an exercise, log a set" />
+<meta property="og:description" content="Tap answers about an exercise you did, then enter weight and reps. Opens in your browser: no app, no account, just your first name." />
+<meta property="og:image" content="https://timothy-guyon.github.io/exercise-check/describer/preview-purple.png" />
+<meta property="og:image:alt" content="A phone screen asking What resists?, with barbell, dumbbell, kettlebell, band, body weight, machine (picked) and sled" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" content="#5f2d91" />
+<link rel="icon" href="/exercise-check/describer/favicon.ico"/>
+<script>
+  // The exercise finder had its own page at this address until the Log took it in; this address now opens the Log.
+  // What follows ? and # is kept, so an old link or a home-screen icon opens the same record, and the phone's saved
+  // data is kept per site, so the name, the saved exercises and the sets are already there.
+  location.replace('/exercise-check/log/' + location.search + location.hash);
+</script>
+</head>
+<body style="font-family: system-ui, sans-serif; padding: 24px; max-width: 560px; margin: 0 auto;">
+<p>The exercise finder is now in the Log. <a id="go" href="/exercise-check/log/">Open the Log</a>; your name, saved exercises and sets come with you.</p>
+<script>document.getElementById('go').href = '/exercise-check/log/' + location.search + location.hash;</script>
 </body>
 </html>

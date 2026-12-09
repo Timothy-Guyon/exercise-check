@@ -1,9 +1,11 @@
 # exercise-check
 
-Short pages that ask a few friends to describe their own exercises. This repo holds only the built pages; they are made elsewhere.
+Short pages that ask a few friends to log their own exercises. This repo holds only the built pages; they are made elsewhere.
 
-`describer/` is the Describer: a page that logs a gym session by describing each exercise instead of naming it. Open it with the link you were given; the first name you type is what your record is kept under.
+`log/` is the Log: a page that logs a gym session, each exercise found by tapping what is true of it instead of typing its name. Open it with the link you were given; the first name you type is what your record is kept under.
 
-`finder/` is its old address, from when it was called the Exercise Finder. It forwards to `describer/` and keeps the code after the #, so an old link still opens the same record.
+`describer/` and `finder/` are the exercise finder's old addresses, from before the Log took it in. Each opens the Log and keeps what follows the ? and the #, so an old link still opens the same record. `describer/` also holds the Exercise Key and the engine files the timeline reads.
 
-`timeline/` is the timeline: every set saved in the Describer, newest first and grouped by day, each with the name it was logged under. Open it with the Describer's link, `describer/` changed to `timeline/`.
+`timeline/` is the timeline: every set saved in the Log, grouped by day, each with the name it was logged under. Open it with the group's code after the #.
+
+`walk/` is the Naming walk: one lifter's saved exercises, each with the taps that made it.

@@ -20,7 +20,7 @@ export const TABLES = {
 // to a response is not among them: it is kept as written, since a record need not hold the sitting a thing came from.
 export const REFS = [['sets', 'exercise', 'exercises'], ['descriptions', 'exercise', 'exercises'], ['moves', 'from_exercise', 'exercises'], ['moves', 'to_exercise', 'exercises'],
     ['move_sets', 'set_id', 'sets'], ['move_sets', 'move', 'moves'], ['edits', 'exercise', 'exercises'], ['edits', 'merge_from', 'exercises'], ['edits', 'merge_into', 'exercises'], ['offers', 'exercise', 'exercises'],
-    ['exercise_merges', 'exercise', 'exercises'], ['exercise_merges', 'into_exercise', 'exercises'], ['exercise_answers', 'exercise', 'exercises'], ['exercise_answers', 'answer_set', 'answer_sets'], ['exercise_answers', 'removed', 'answer_sets'],
+    ['exercise_merges', 'exercise', 'exercises'], ['exercise_merges', 'into_exercise', 'exercises'], ['exercise_answers', 'exercise', 'exercises'], ['exercise_answers', 'answer_set', 'answer_sets'], ['exercise_answers', 'removed', 'answer_sets'], ['exercise_answers', 'selected', 'answer_sets'],
     ['exercise_was', 'exercise', 'exercises'], ['exercise_was', 'answer_set', 'answer_sets'], ['edits', 'before', 'answer_sets'], ['edits', 'after', 'answer_sets'],
     ['description_answers', 'answer_set', 'answer_sets'], ['description_answers', 'description', 'descriptions'], ['answer_set_answers', 'answer_set', 'answer_sets'],
     ['taps', 'trail', 'trails'], ['trail_marks', 'trail', 'trails'], ['edits', 'trail', 'trails'], ['descriptions', 'trail', 'trails'], ['moves', 'trail', 'trails'],
@@ -105,7 +105,9 @@ export function rowsOf(s) {
         const at = answersAt(e);
         // `removed` (piece 2): what the lifter took off, an option set; null on an Exercise holding no list (saved before
         // piece 2, or written with none).
-        rows.push({ table: 'exercise_answers', exercise: e.id, at, answer_set: answerSet(rows, sets, e.coords), removed: e.removed ? answerSet(rows, sets, e.removed) : null });
+        rows.push({ table: 'exercise_answers', exercise: e.id, at, answer_set: answerSet(rows, sets, e.coords), removed: e.removed ? answerSet(rows, sets, e.removed) : null,
+            // `selected` (SPEC.md, the expand step): what the lifter selected himself; null on an Exercise a build before it saved.
+            selected: e.selected ? answerSet(rows, sets, e.selected) : null });
         e.derived.forEach((question, n) => rows.push({ table: 'exercise_filled', exercise: e.id, at, n, question }));
         // Its answers as first stored, kept the first time a re-read line changes them (engine.ts, renamedExercise).
         if (e.was !== undefined)
@@ -277,6 +279,8 @@ export function stateOf(rows, blank, partial = false) {
         put(e, 'muscleTapped', r.muscle_tapped);
         if (now.removed !== null && now.removed !== undefined)
             e.removed = coordsOf(now.removed);
+        if (now.selected !== null && now.selected !== undefined)
+            e.selected = coordsOf(now.selected);
         if (r.rule_held)
             e.rule = r.rule;
         const edits = [...(editsOf.get(id) || [])].sort((x, y) => String(x.at).localeCompare(String(y.at)) || String(x.id).localeCompare(String(y.id)));
@@ -413,6 +417,44 @@ export function candidatesOf(rows) {
     return rows.filter((r) => r.table === 'name_candidates' && answers.has(String(r.ruled_set))).map((r) => ({ answers: answers.get(String(r.ruled_set)), shown: String(r.shown ?? ''),
         name: r.name === null || r.name === undefined ? null : String(r.name), source: String(r.source), t: String(r.proposed_at),
         ...(r.why == null ? {} : { why: String(r.why) }), ...(r.flag == null ? {} : { flag: String(r.flag) }), ...(Array.isArray(r.also) ? { also: r.also.map(String) } : {}) }));
+}
+// Name requirements (describer/name-requirements.md; the founder, 9 Dec 2026: "it could be super useful to make filter
+// based rules about requiring a name"): one option of one question that needs a name of its own, under every name
+// (`under` null) or under one ruled set, the options a name's entry holds. Kept apart from RULING_TABLES, as the
+// candidates are, so a phone drops these rows; the desk reads them. A row's id is the hash of what it says and when, so
+// the same row sent twice is one row, and two requirements written at one moment (or one and its withdrawal) never
+// share a key. Nothing is deleted:
+// a later row whose `stands` is false withdraws the requirement (name-requirements.ts `standingRequirements`).
+export const REQUIREMENT_TABLES = { name_requirements: ['id'] };
+export function requirementRows(reqs) {
+    const sets = [], rows = [];
+    const seen = new Set();
+    for (const q of reqs) {
+        const set = q.under ? ruledSetId(q.under) : null;
+        if (q.under && set && !seen.has(set)) {
+            seen.add(set);
+            sets.push({ table: 'ruled_sets', id: set });
+            for (const question of Object.keys(q.under).sort())
+                for (const value of [...new Set(q.under[question])].sort())
+                    sets.push({ table: 'ruled_set_answers', ruled_set: set, question, value });
+        }
+        rows.push({ table: 'name_requirements', id: hashOf([set ?? '', q.question, q.value, q.t, q.stands]), ruled_set: set, question: q.question, value: q.value, required_at: q.t, stands: q.stands, source: q.source, why: orNull(q.why) });
+    }
+    return [...sets.filter((r) => r.table === 'ruled_sets'), ...sets.filter((r) => r.table !== 'ruled_sets'), ...rows];
+}
+export function requirementsOf(rows) {
+    const answers = new Map();
+    for (const r of rows)
+        if (r.table === 'ruled_sets')
+            answers.set(String(r.id), {});
+    for (const r of rows)
+        if (r.table === 'ruled_set_answers') {
+            const c = answers.get(String(r.ruled_set));
+            if (c)
+                (c[String(r.question)] ||= []).push(String(r.value));
+        }
+    return rows.filter((r) => r.table === 'name_requirements' && (r.ruled_set == null || answers.has(String(r.ruled_set)))).map((r) => ({ under: r.ruled_set == null ? null : answers.get(String(r.ruled_set)),
+        question: String(r.question), value: String(r.value), t: String(r.required_at), stands: r.stands === true, source: String(r.source), ...(r.why == null ? {} : { why: String(r.why) }) }));
 }
 export function rulingsOf(rows) {
     const answers = new Map();
