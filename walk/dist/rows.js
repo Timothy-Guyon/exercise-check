@@ -20,7 +20,7 @@ export const TABLES = {
 // to a response is not among them: it is kept as written, since a record need not hold the sitting a thing came from.
 export const REFS = [['sets', 'exercise', 'exercises'], ['descriptions', 'exercise', 'exercises'], ['moves', 'from_exercise', 'exercises'], ['moves', 'to_exercise', 'exercises'],
     ['move_sets', 'set_id', 'sets'], ['move_sets', 'move', 'moves'], ['edits', 'exercise', 'exercises'], ['edits', 'merge_from', 'exercises'], ['edits', 'merge_into', 'exercises'], ['offers', 'exercise', 'exercises'],
-    ['exercise_merges', 'exercise', 'exercises'], ['exercise_merges', 'into_exercise', 'exercises'], ['exercise_answers', 'exercise', 'exercises'], ['exercise_answers', 'answer_set', 'answer_sets'], ['exercise_answers', 'removed', 'answer_sets'],
+    ['exercise_merges', 'exercise', 'exercises'], ['exercise_merges', 'into_exercise', 'exercises'], ['exercise_answers', 'exercise', 'exercises'], ['exercise_answers', 'answer_set', 'answer_sets'], ['exercise_answers', 'removed', 'answer_sets'], ['exercise_answers', 'selected', 'answer_sets'],
     ['exercise_was', 'exercise', 'exercises'], ['exercise_was', 'answer_set', 'answer_sets'], ['edits', 'before', 'answer_sets'], ['edits', 'after', 'answer_sets'],
     ['description_answers', 'answer_set', 'answer_sets'], ['description_answers', 'description', 'descriptions'], ['answer_set_answers', 'answer_set', 'answer_sets'],
     ['taps', 'trail', 'trails'], ['trail_marks', 'trail', 'trails'], ['edits', 'trail', 'trails'], ['descriptions', 'trail', 'trails'], ['moves', 'trail', 'trails'],
@@ -105,7 +105,9 @@ export function rowsOf(s) {
         const at = answersAt(e);
         // `removed` (piece 2): what the lifter took off, an option set; null on an Exercise holding no list (saved before
         // piece 2, or written with none).
-        rows.push({ table: 'exercise_answers', exercise: e.id, at, answer_set: answerSet(rows, sets, e.coords), removed: e.removed ? answerSet(rows, sets, e.removed) : null });
+        rows.push({ table: 'exercise_answers', exercise: e.id, at, answer_set: answerSet(rows, sets, e.coords), removed: e.removed ? answerSet(rows, sets, e.removed) : null,
+            // `selected` (SPEC.md, the expand step): what the lifter selected himself; null on an Exercise a build before it saved.
+            selected: e.selected ? answerSet(rows, sets, e.selected) : null });
         e.derived.forEach((question, n) => rows.push({ table: 'exercise_filled', exercise: e.id, at, n, question }));
         // Its answers as first stored, kept the first time a re-read line changes them (engine.ts, renamedExercise).
         if (e.was !== undefined)
@@ -277,6 +279,8 @@ export function stateOf(rows, blank, partial = false) {
         put(e, 'muscleTapped', r.muscle_tapped);
         if (now.removed !== null && now.removed !== undefined)
             e.removed = coordsOf(now.removed);
+        if (now.selected !== null && now.selected !== undefined)
+            e.selected = coordsOf(now.selected);
         if (r.rule_held)
             e.rule = r.rule;
         const edits = [...(editsOf.get(id) || [])].sort((x, y) => String(x.at).localeCompare(String(y.at)) || String(x.id).localeCompare(String(y.id)));
