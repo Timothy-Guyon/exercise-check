@@ -174,6 +174,10 @@ let ATTR = new Map();
 // tree, a typed one or any option of a question with none, is a set of one with nothing above it.
 export const within = (q, a) => RELATED.get(q)?.within.get(a) ?? new Set([a]);
 export const above = (q, a) => RELATED.get(q)?.above.get(a) ?? new Set();
+// Whether a list's options make option v true on it: a role counts upward, so a muscle, or a part of it, in a role
+// makes that muscle true there, and a coarser one doesn't. Read by the flags sort (flags.ts) and by the cases of a
+// saved exercise (cases.ts), so a tick is settled the same way in both.
+export const holdsIn = (q, vs, v) => vs.some((w) => w === v || within(q, v).has(w));
 // The answers directly under one, in order: none where q's answers form no tree.
 export const childrenOf = (q, a) => RELATED.get(q)?.children[a] ?? [];
 // Whether an option draws as a parent though it shows no children: a root of a relation whose every root is a parent.
@@ -1381,6 +1385,27 @@ export function noteTapsOn(s, at) {
     }
     return sittings.flat().filter((t) => t.kind === NOTE_TAP).sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
 }
+// The taps that answered an Exercise (until 9 Dec 2026 log/App.tsx's tapsOf): its response's, or the Move's that made it
+// after the taps of the one it came from, then its edits' not closed. Read by the Log (editExercise, describeFrom) and
+// by exerciseSkips.
+export function trailOf(s, ex, depth = 0) {
+    const move = ex.moveId ? s.moves.find((m) => m.id === ex.moveId) : undefined;
+    const fromEx = move && depth < 20 ? s.exercises.find((x) => x.id === move.from) : undefined;
+    const made = move ? [...(fromEx ? trailOf(s, fromEx, depth + 1) : []), ...move.taps] : s.descriptions.find((d) => d.id === ex.descriptionId)?.taps || [];
+    return [...made, ...(ex.edits || []).filter((e) => !cancelled(e)).flatMap((e) => e.taps)];
+}
+// The filters an Exercise holds answered "not sure" or "doesn't apply" (Log 11.57; until 9 Dec 2026 the reading inside
+// log/App.tsx's skipsOf): read from its own trail and, in the order they started, the later responses that landed a set
+// on it and its edits (skipsIn), less any filter it holds an option for. The one reader of an exercise's skips: the Log
+// carries them into the filter list as `card_skip` taps, and the desk reads them as cases (cases.ts).
+export function exerciseSkips(s, ex) {
+    const find = (id) => s.exercises.find((e) => e.id === id);
+    const landed = s.descriptions.filter((d) => !d.abandoned && d.id !== ex.descriptionId && !!d.exerciseId && survivorOf(find, d.exerciseId) === ex.id);
+    const later = [...landed.map((d) => ({ at: d.startedAt, taps: d.taps })), ...(ex.edits || []).filter((e) => !cancelled(e)).map((e) => ({ at: e.startedAt || e.t, taps: e.taps }))]
+        .sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+    const skips = skipsIn([...trailOf(s, { ...ex, edits: [] }), ...later.flatMap((x) => x.taps)]);
+    return Object.fromEntries(Object.entries(skips).filter(([q]) => answersOf(q).every((k) => !(ex.coords[k] || []).length)));
+}
 export function answerOrder(taps, present, keyOrder) {
     const at = {};
     taps.forEach((tap, i) => {
@@ -1558,6 +1583,7 @@ export const KEY_SHAPE = {
     starts: (s) => s === undefined || (isObject(s) && Object.values(s).every(isString)),
     // Absent on a Key from before the part.
     closest: maybe(isClosest),
+    muscle_opposites: (m) => m === undefined || (Array.isArray(m) && m.every((p) => Array.isArray(p) && p.length === 2 && p.every((x) => typeof x === 'string'))),
     muscle_sizes: (m) => m === undefined || (isObject(m) && Object.values(m).every((v) => typeof v === 'number' && v > 0)),
     help: (h) => listOf((x) => isObject(x) && isString(x.of) && isString(x.says)
         && (x.answers === undefined || listOf((a) => isObject(a) && isString(a.value) && isString(a.says))(x.answers)))(h),
