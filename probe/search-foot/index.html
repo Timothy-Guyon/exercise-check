@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<title>Search box at the sheet's foot: keyboard test</title>
+<style>
+html,body{margin:0;height:100%;font:17px/1.4 -apple-system,system-ui,sans-serif;background:#fff;color:#1d1d1f}
+body{overflow:hidden}
+#root{display:flex;flex-direction:column;height:100%;overflow:hidden}
+#head{flex:0 0 52px;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;padding:0 16px;font-weight:600}
+[hidden]{display:none!important}
+#list{flex:0 0 var(--rest-list);min-height:0;overflow:auto;background:#f2f2f7;display:flex;flex-direction:column}
+#rows{margin-top:auto;padding:0 16px 6px}
+.row{height:40px;margin-top:4px;border-radius:10px;background:#fff;display:flex;align-items:center;padding:0 12px;font-size:15px}
+#sheet{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -1px 0 #ddd;position:relative;z-index:1}
+#grab{flex:0 0 22px;display:flex;align-items:center;justify-content:center}
+#grab i{width:36px;height:5px;border-radius:3px;background:#c7c7cc}
+#slot{flex:0 0 60px;box-sizing:border-box;padding:10px 16px;display:flex;gap:8px}
+#card{flex:1;display:flex;align-items:center;justify-content:space-between;border-radius:12px;background:#f2f2f7;padding:0 6px 0 12px}
+#mag{width:34px;height:34px;border:0;border-radius:17px;background:#fff;font-size:18px}
+#q{flex:1;font-size:17px;padding:0 12px;border:1px solid #c7c7cc;border-radius:12px;background:#fff;height:40px;box-sizing:border-box}
+#filters{flex:1 1 auto;min-height:0;overflow:auto;padding:0 16px;border-top:1px solid #eee}
+#filters div{padding:10px 0;border-bottom:1px solid #eee;font-size:15px}
+#nav{flex:0 0 60px;box-sizing:border-box;display:flex;gap:10px;padding:8px 16px}
+#nav span,#foot span{flex:1;display:flex;align-items:center;justify-content:center;border:1px solid #ccc;border-radius:12px}
+#foot{flex:0 0 114px;box-sizing:border-box;display:flex;gap:10px;padding:8px 16px 30px}
+/* While typing (every way but "today"): the list fills down to the grabber, so the box sits whole at the page's foot.
+   With pieces=1 the filters, Back and Next and the set entry form stay laid out under the page's foot (clipped by
+   #root), so they can be drawn travelling down; with pieces=0 they are set aside. */
+html.typing #list{flex:0 0 var(--typing-list)}
+html.typing #sheet{flex:0 0 auto}
+html.typing #filters{flex:0 0 var(--rest-filters)}
+html.typing.nopieces #filters,html.typing.nopieces #nav,html.typing.nopieces #foot{display:none}
+#out{position:fixed;left:8px;right:8px;top:56px;max-height:46%;overflow:auto;font:12px/1.35 ui-monospace,Menlo,monospace;white-space:pre-wrap;background:rgba(255,248,225,.94);border-radius:10px;padding:8px;z-index:5;pointer-events:none}
+#ways{position:fixed;right:8px;top:8px;z-index:6;font:13px/1 -apple-system,system-ui,sans-serif}
+#ways a{margin-left:8px}
+</style></head><body>
+<div id="root">
+  <div id="head"><span>Log a Set</span><span id="ways"></span></div>
+  <div id="list"><div id="rows"></div></div>
+  <div id="sheet">
+    <div id="grab" aria-label="Hide the keyboard"><i></i></div>
+    <div id="slot"><div id="card"><span>Back squat</span><button id="mag" aria-label="Search exercises">&#x2315;</button></div><input id="q" hidden placeholder="Search exercises" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+    <div id="filters"></div>
+    <div id="nav"><span>&lsaquo; Back</span><span>Next</span></div>
+    <div id="foot"><span>Weight</span><span>Reps</span><span>Log Set</span></div>
+  </div>
+</div>
+<div id="out"></div>
+<script>
+// FA-v2 thread "Fix the finder's search sheet layout", 10 Dec 2026, for the Design Advisor's test 1 to 3.
+// Question: can the search box be laid out whole at the page's foot inside the magnifier's tap (so Safari slides the
+// page the full keyboard height, Log 11.136's rule) while it is DRAWN where it was and seen travelling down in step
+// with the keyboard? The ways, picked by the hash (e.g. #way=b&rest=up&pieces=1&dur=350):
+//   today  the box opens in the slot and takes the cursor; nothing else moves (Log 11.136 without its list slide).
+//   jump   the typing layout at once, pieces set aside, then the cursor (the note box's way; the box jumps).
+//   a      the typing layout, the sheet DRAWN back where it was (transform) BEFORE focus(), then let go.
+//   b      the typing layout, focus() with nothing drawn elsewhere, THEN the sheet drawn back where it was, in the
+//          same tap before any paint, then let go.
+// rest: up (results list 154 pt, sheet tall) or down (196 pt under the slot). pieces: 1 keeps the filters, Back and
+// Next and the set entry form laid out under the page's foot while typing; 0 sets them aside.
+// dur, ease: the let-go's duration (ms) and curve, to match Safari's slide once it is known.
+// Each tap of the magnifier is one run. The run ends 2.5 s after the tap, or later at the first letter + 1 s; then the
+// keyboard is put away and the page goes back at once (the way back is not under test). One line per run is printed.
+// Measured, all in the page's own numbers: slid = visualViewport.offsetTop, y = scrollY, kb = page height - visible
+// height, box = the box's getBoundingClientRect() (on iOS it comes back with the slide taken off, per the Reps thread),
+// gap = visible height - the slot's bottom edge, the sheet's foot while typing (0 = flush on the keyboard; negative =
+// under it); "box" is the same for the box itself, 10 pt higher (the slot's padding). path = the box's top edge each
+// frame (requestAnimationFrame): "one way" if it never turns back by more than 2 pt. The recording decides what is SEEN.
+const P = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+const way = P.way || 'b', rest = P.rest || 'up', pieces = P.pieces !== '0', dur = +(P.dur || 350), ease = P.ease || 'cubic-bezier(0.2, 0.9, 0.3, 1)';
+addEventListener('hashchange', () => location.reload());
+const $ = (id) => document.getElementById(id), html = document.documentElement, vv = visualViewport;
+const list = $('list'), rows = $('rows'), sheet = $('sheet'), card = $('card'), q = $('q'), out = $('out');
+for (const n of ['Leg extension 2', 'Back squat, barbell', 'Front squat', 'Goblet squat', 'Hack squat', 'Split squat', 'Box squat', 'Squat, Smith machine']) rows.insertAdjacentHTML('beforeend', `<div class="row">${n}</div>`);
+for (const n of ['Movement', 'Squat', 'Lunge', 'Hinge', 'Push', 'Pull', 'Carry', 'Rotate', 'Other']) $('filters').insertAdjacentHTML('beforeend', `<div>${n}</div>`);
+$('ways').innerHTML = ['today', 'jump', 'a', 'b'].map((w) => `<a href="#way=${w}&rest=${rest}&pieces=${pieces ? 1 : 0}&dur=${dur}">${w === way ? `<b>${w}</b>` : w}</a>`).join('');
+html.classList.toggle('nopieces', !pieces);
+const H = html.clientHeight;
+// At rest: "up" shows 3 results under the header; "down" leaves 196 pt of the sheet under the slot.
+html.style.setProperty('--rest-list', `${rest === 'up' ? 154 : Math.max(154, H - 52 - 22 - 60 - 196)}px`);
+html.style.setProperty('--typing-list', `${H - 52 - 22 - 60}px`);
+html.style.setProperty('--rest-filters', `${Math.round($('filters').getBoundingClientRect().height)}px`);
+const said = (s) => { out.textContent = s + (out.textContent ? '\n' + out.textContent : ''); };
+said(`${way} rest=${rest} pieces=${pieces ? 1 : 0} dur=${dur} | page ${H} x ${html.clientWidth} | ${navigator.userAgent.match(/(iPhone OS|CPU OS) [\d_]+|Version\/[\d.]+|CriOS\/[\d.]+/g)?.join(' ') ?? ''}\nTap the magnifier. Each run prints one line here.`);
+let run = null;
+const look = () => {
+  if (!run) return;
+  const r = q.getBoundingClientRect();
+  run.frames.push({ t: Math.round(performance.now() - run.t0), top: Math.round(r.top * 10) / 10, slid: Math.round(vv.offsetTop), y: Math.round(scrollY), seen: Math.round(vv.height) });
+  run.raf = requestAnimationFrame(look);
+};
+const end = () => {
+  if (!run) return;
+  cancelAnimationFrame(run.raf); clearTimeout(run.timer);
+  const r = q.getBoundingClientRect(), f = run.frames, foot = $('slot').getBoundingClientRect().bottom;
+  const kb = H - Math.round(vv.height), gap = Math.round(vv.height - foot), boxGap = Math.round(vv.height - r.bottom);
+  let turns = 0, dir = 0, from = f[0]?.top ?? r.top;
+  for (const x of f) { const d = x.top - from; if (Math.abs(d) > 2) { const s = Math.sign(d); if (dir && s !== dir) turns++; dir = s; from = x.top; } }
+  const tops = f.map((x) => x.top);
+  const settled = f.length ? f.reduce((a, x, i) => (i && Math.abs(x.top - f[i - 1].top) > 0.5 ? x.t : a), 0) : 0;
+  const line = `${way}/${rest}/p${pieces ? 1 : 0}: slid ${Math.round(vv.offsetTop)} y ${Math.round(scrollY)} kb ${kb} gap ${gap}${gap < 0 ? ' UNDER' : ''} (box ${boxGap}) | box top ${Math.round(run.before)}->${Math.round(r.top)} path ${turns ? `TURNS ${turns}x` : 'one way'} (${Math.round(Math.min(...tops))}..${Math.round(Math.max(...tops))}) still from ${settled} ms${run.letterMoved != null ? ` | first letter moved box ${run.letterMoved} pt` : ''}`;
+  try { localStorage.setItem('search-foot-runs', JSON.stringify([...(JSON.parse(localStorage.getItem('search-foot-runs') || '[]')), { line, frames: f }])); } catch {}
+  try { fetch('./log', { method: 'POST', body: JSON.stringify({ line, way, rest, pieces, dur, ease, H, frames: f, ua: navigator.userAgent }), keepalive: true }).catch(() => {}); } catch {}
+  said(line);
+  run = null;
+  q.blur();
+  // Back at once: the way back is not under test.
+  html.classList.remove('typing'); sheet.style.transition = 'none'; sheet.style.transform = ''; rows.style.transition = 'none'; rows.style.transform = '';
+  q.hidden = true; card.hidden = false; q.value = '';
+};
+// The magnifier's tap: everything below happens inside the tap, as the Log's openSearch does (flushSync, then focus()).
+$('mag').addEventListener('click', () => {
+  card.hidden = true; q.hidden = false;
+  const before = q.getBoundingClientRect().top;
+  run = { t0: performance.now(), before, frames: [], letterMoved: null };
+  const drawBack = () => {
+    const dy = before - q.getBoundingClientRect().top;
+    for (const el of [sheet, rows]) { el.style.transition = 'none'; el.style.transform = `translateY(${dy}px)`; }
+    sheet.getBoundingClientRect();
+  };
+  if (way !== 'today') { html.classList.add('typing'); q.getBoundingClientRect(); }
+  if (way === 'a') drawBack();
+  q.focus();
+  if (way === 'b') drawBack();
+  if (way === 'a' || way === 'b') requestAnimationFrame(() => requestAnimationFrame(() => {
+    for (const el of [sheet, rows]) { el.style.transition = `transform ${dur}ms ${ease}`; el.style.transform = 'translateY(0)'; }
+  }));
+  look();
+  run.timer = setTimeout(end, 2500);
+});
+// A letter: how far the box moves at it (should be 0), then the run ends a second later.
+q.addEventListener('input', () => {
+  if (!run || run.letterMoved != null) return;
+  clearTimeout(run.timer);
+  const at = q.getBoundingClientRect().top;
+  setTimeout(() => { if (run) run.letterMoved = Math.round(q.getBoundingClientRect().top - at); }, 400);
+  run.timer = setTimeout(end, 1000);
+});
+$('grab').addEventListener('click', end);
+</script>
+</body></html>
