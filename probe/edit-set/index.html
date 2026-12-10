@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<title>Edit Set keyboard test</title>
+<style>
+html,body{margin:0;height:100%;font:17px/1.4 -apple-system,system-ui,sans-serif;background:#fff;color:#1d1d1f}
+html.log body{overflow:hidden}
+#root{display:flex;flex-direction:column;height:100%}
+html.fixed #root{position:fixed;inset:0;height:auto}
+#head{display:flex;justify-content:space-between;padding:14px 16px;font-weight:600}
+#mid{flex:1;overflow:auto;padding:0 16px;background:#f2f2f7}
+.row{padding:14px;margin:10px 0;border-radius:14px;background:#fff}
+#nav{display:flex;gap:12px;padding:10px 16px;border-top:1px solid #ddd}
+#nav span{flex:1;text-align:center;border:1px solid #ccc;border-radius:12px;padding:12px}
+#foot{display:flex;gap:12px;align-items:flex-end;padding:8px 16px 12px;border-top:1px solid #ddd}
+#foot div{width:90px}
+label{display:block;font-size:14px;color:#888}
+input{font-size:22px;width:100%;box-sizing:border-box;padding:12px;border:1px solid #ccc;border-radius:12px}
+#save{flex:1;text-align:center;padding:16px;border-radius:12px;background:#1d1d1f;color:#fff;font-weight:600}
+#out{white-space:pre-wrap;font:14px/1.45 ui-monospace,Menlo,monospace;padding:12px;background:#fff8e1;border-radius:12px;margin:10px 0}
+#which a{margin-right:16px}
+</style></head><body>
+<div id="root">
+  <div id="head"><span>Edit Set</span><span>Close</span></div>
+  <div id="mid">
+    <div class="row" id="which"><a href="./#log">A. Built like the Log</a><a href="./#fixed">B. Built like the 3 Dec test</a><br><b id="name"></b></div>
+    <div id="out">Tap Weight. The keyboard goes away by itself after 3 seconds; then take a screenshot.</div>
+  </div>
+  <div id="nav"><span>‹ Type</span><span>Next</span></div>
+  <div id="foot">
+    <div><label for="w">Weight</label><input id="w" inputmode="decimal" enterkeyhint="next" value="72.5"></div>
+    <div><label for="r">Reps</label><input id="r" inputmode="decimal" value="1"></div>
+    <span id="save">Save Set</span>
+  </div>
+</div>
+<script>
+// Edit Set's layout in two builds, to see how far the iPhone slides the page when Weight is tapped (FA-v2 thread
+// "Fix Reps box hidden by keyboard", 10 Dec 2026). A: html and body as tall as the screen, body not scrolling, a
+// column with the footer at its foot, as the Log's index.html. B: the same column pinned to the screen, as
+// probe/keyboard/ (which slid the whole keyboard's height on 3 Dec).
+const mode = location.hash === '#fixed' ? 'fixed' : 'log';
+document.documentElement.classList.add(mode);
+document.getElementById('name').textContent = mode === 'fixed' ? 'Now: B. Built like the 3 Dec test' : 'Now: A. Built like the Log';
+addEventListener('hashchange', () => location.reload());
+const mid = document.getElementById('mid');
+for (let i = 1; i <= 24; i++) mid.insertAdjacentHTML('beforeend', `<div class="row">Filter ${i}</div>`);
+const v = window.visualViewport, w = document.getElementById('w'), out = document.getElementById('out');
+let base = null; // Weight's bottom edge, from the top of the screen, before any tap
+addEventListener('load', () => { base = Math.round(w.getBoundingClientRect().bottom); });
+w.addEventListener('focus', () => {
+  w.select(); // as the Log's boxes do
+  if (base === null) base = Math.round(w.getBoundingClientRect().bottom);
+  const t0 = performance.now(), page = document.documentElement.clientHeight, seen = [];
+  let last = '';
+  const look = () => {
+    const s = { t: ((performance.now() - t0) / 1000).toFixed(1), seen: Math.round(v.height), slid: Math.round(v.offsetTop), y: Math.round(scrollY), box: Math.round(w.getBoundingClientRect().bottom) };
+    const k = `${s.seen} ${s.slid} ${s.y} ${s.box}`;
+    if (k !== last) { seen.push(s); last = k; }
+  };
+  look();
+  const id = setInterval(look, 50);
+  setTimeout(() => {
+    clearInterval(id); look();
+    const end = seen[seen.length - 1];
+    const under = base - end.slid - end.seen;
+    w.blur();
+    out.textContent = `${mode === 'fixed' ? 'B. Built like the 3 Dec test' : 'A. Built like the Log'}\n`
+      + `Weight's bottom edge before the tap: ${base}. Page height: ${page}.\n`
+      + `After 3 s: keyboard ${page - end.seen}, slid ${end.slid}. Weight ${under > 0 ? `${under} UNDER the keyboard` : `${-under} above the keyboard`}.\n\n`
+      + `time  visible slid scrollY box\n`
+      + seen.map((s) => `${s.t.padStart(4)}s ${String(s.seen).padStart(6)} ${String(s.slid).padStart(4)} ${String(s.y).padStart(7)} ${String(s.box).padStart(4)}`).join('\n')
+      + `\n\n${navigator.userAgent.replace(/^Mozilla\/5\.0 /, '')}`;
+  }, 3000);
+});
+</script>
+</body></html>
