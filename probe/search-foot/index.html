@@ -52,13 +52,20 @@ html.typing.nopieces #filters,html.typing.nopieces #nav,html.typing.nopieces #fo
 // page the full keyboard height, Log 11.136's rule) while it is DRAWN where it was and seen travelling down in step
 // with the keyboard? The ways, picked by the hash (e.g. #way=b&rest=up&pieces=1&dur=350):
 //   today  the box opens in the slot and takes the cursor; nothing else moves (Log 11.136 without its list slide).
-//   jump   the typing layout at once, pieces set aside, then the cursor (the note box's way; the box jumps).
+//   jump   the typing layout at once, then the cursor (the note box's way; the box jumps). With pieces=1 the filters,
+//          Back and Next and the set entry form stay laid out under the page's foot; pieces=0 sets them aside.
 //   a      the typing layout, the sheet DRAWN back where it was (transform) BEFORE focus(), then let go.
 //   b      the typing layout, focus() with nothing drawn elsewhere, THEN the sheet drawn back where it was, in the
 //          same tap before any paint, then let go.
+//   c      the founder's ask (10 Dec 23:04 UTC, "let's try it"): the sheet closes FIRST, with no cursor (the typing
+//          layout, drawn back where it was, then let go over dur), and the box gets the cursor only once it is at the
+//          page's foot: focus() from a timer set inside the tap, `wait` ms after it (default dur + 40, when the let-go
+//          has landed). Questions: does the keyboard come up for a cursor given after the tap, and does Safari then
+//          slide the full keyboard height? The box is expected to go down, then up on the keyboard (path TURNS 1x).
 // rest: up (results list 154 pt, sheet tall) or down (196 pt under the slot). pieces: 1 keeps the filters, Back and
 // Next and the set entry form laid out under the page's foot while typing; 0 sets them aside.
-// dur, ease: the let-go's duration (ms) and curve, to match Safari's slide once it is known.
+// dur, ease: the let-go's duration (ms) and curve, to match Safari's slide once it is known. wait (way c only): ms
+// from the tap to focus().
 // Each tap of the magnifier is one run. The run ends 2.5 s after the tap, or later at the first letter + 1 s; then the
 // keyboard is put away and the page goes back at once (the way back is not under test). One line per run is printed.
 // Measured, all in the page's own numbers: slid = visualViewport.offsetTop, y = scrollY, kb = page height - visible
@@ -68,12 +75,13 @@ html.typing.nopieces #filters,html.typing.nopieces #nav,html.typing.nopieces #fo
 // frame (requestAnimationFrame): "one way" if it never turns back by more than 2 pt. The recording decides what is SEEN.
 const P = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
 const way = P.way || 'b', rest = P.rest || 'up', pieces = P.pieces !== '0', dur = +(P.dur || 350), ease = P.ease || 'cubic-bezier(0.2, 0.9, 0.3, 1)';
+const wait = +(P.wait || dur + 40);
 addEventListener('hashchange', () => location.reload());
 const $ = (id) => document.getElementById(id), html = document.documentElement, vv = visualViewport;
 const list = $('list'), rows = $('rows'), sheet = $('sheet'), card = $('card'), q = $('q'), out = $('out');
 for (const n of ['Leg extension 2', 'Back squat, barbell', 'Front squat', 'Goblet squat', 'Hack squat', 'Split squat', 'Box squat', 'Squat, Smith machine']) rows.insertAdjacentHTML('beforeend', `<div class="row">${n}</div>`);
 for (const n of ['Movement', 'Squat', 'Lunge', 'Hinge', 'Push', 'Pull', 'Carry', 'Rotate', 'Other']) $('filters').insertAdjacentHTML('beforeend', `<div>${n}</div>`);
-$('ways').innerHTML = ['today', 'jump', 'a', 'b'].map((w) => `<a href="#way=${w}&rest=${rest}&pieces=${pieces ? 1 : 0}&dur=${dur}">${w === way ? `<b>${w}</b>` : w}</a>`).join('');
+$('ways').innerHTML = ['today', 'jump', 'a', 'b', 'c'].map((w) => `<a href="#way=${w}&rest=${rest}&pieces=${pieces ? 1 : 0}&dur=${dur}">${w === way ? `<b>${w}</b>` : w}</a>`).join('');
 html.classList.toggle('nopieces', !pieces);
 const H = html.clientHeight;
 // At rest: "up" shows 3 results under the header; "down" leaves 196 pt of the sheet under the slot.
@@ -81,7 +89,7 @@ html.style.setProperty('--rest-list', `${rest === 'up' ? 154 : Math.max(154, H -
 html.style.setProperty('--typing-list', `${H - 52 - 22 - 60}px`);
 html.style.setProperty('--rest-filters', `${Math.round($('filters').getBoundingClientRect().height)}px`);
 const said = (s) => { out.textContent = s + (out.textContent ? '\n' + out.textContent : ''); };
-said(`${way} rest=${rest} pieces=${pieces ? 1 : 0} dur=${dur} | page ${H} x ${html.clientWidth} | ${navigator.userAgent.match(/(iPhone OS|CPU OS) [\d_]+|Version\/[\d.]+|CriOS\/[\d.]+/g)?.join(' ') ?? ''}\nTap the magnifier. Each run prints one line here.`);
+said(`${way} rest=${rest} pieces=${pieces ? 1 : 0} dur=${dur}${way === 'c' ? ` wait=${wait}` : ''} | page ${H} x ${html.clientWidth} | ${navigator.userAgent.match(/(iPhone OS|CPU OS) [\d_]+|Version\/[\d.]+|CriOS\/[\d.]+/g)?.join(' ') ?? ''}\nTap the magnifier. Each run prints one line here.`);
 let run = null;
 const look = () => {
   if (!run) return;
@@ -91,16 +99,16 @@ const look = () => {
 };
 const end = () => {
   if (!run) return;
-  cancelAnimationFrame(run.raf); clearTimeout(run.timer);
+  cancelAnimationFrame(run.raf); clearTimeout(run.timer); clearTimeout(run.focusTimer);
   const r = q.getBoundingClientRect(), f = run.frames, foot = $('slot').getBoundingClientRect().bottom;
   const kb = H - Math.round(vv.height), gap = Math.round(vv.height - foot), boxGap = Math.round(vv.height - r.bottom);
   let turns = 0, dir = 0, from = f[0]?.top ?? r.top;
   for (const x of f) { const d = x.top - from; if (Math.abs(d) > 2) { const s = Math.sign(d); if (dir && s !== dir) turns++; dir = s; from = x.top; } }
   const tops = f.map((x) => x.top);
   const settled = f.length ? f.reduce((a, x, i) => (i && Math.abs(x.top - f[i - 1].top) > 0.5 ? x.t : a), 0) : 0;
-  const line = `${way}/${rest}/p${pieces ? 1 : 0}: slid ${Math.round(vv.offsetTop)} y ${Math.round(scrollY)} kb ${kb} gap ${gap}${gap < 0 ? ' UNDER' : ''} (box ${boxGap}) | box top ${Math.round(run.before)}->${Math.round(r.top)} path ${turns ? `TURNS ${turns}x` : 'one way'} (${Math.round(Math.min(...tops))}..${Math.round(Math.max(...tops))}) still from ${settled} ms${run.letterMoved != null ? ` | first letter moved box ${run.letterMoved} pt` : ''}`;
+  const line = `${way}/${rest}/p${pieces ? 1 : 0}: slid ${Math.round(vv.offsetTop)} y ${Math.round(scrollY)} kb ${kb} gap ${gap}${gap < 0 ? ' UNDER' : ''} (box ${boxGap}) | box top ${Math.round(run.before)}->${Math.round(r.top)} path ${turns ? `TURNS ${turns}x` : 'one way'} (${Math.round(Math.min(...tops))}..${Math.round(Math.max(...tops))}) still from ${settled} ms${way === 'c' ? ` | focus() at ${run.focusAt ?? 'never'} ms, cursor ${document.activeElement === q ? 'in the box' : 'NOT in the box'}, keyboard ${kb > 60 ? 'up' : 'NOT up'}` : ''}${run.letterMoved != null ? ` | first letter moved box ${run.letterMoved} pt` : ''}`;
   try { localStorage.setItem('search-foot-runs', JSON.stringify([...(JSON.parse(localStorage.getItem('search-foot-runs') || '[]')), { line, frames: f }])); } catch {}
-  try { fetch('./log', { method: 'POST', body: JSON.stringify({ line, way, rest, pieces, dur, ease, H, frames: f, ua: navigator.userAgent }), keepalive: true }).catch(() => {}); } catch {}
+  try { fetch('./log', { method: 'POST', body: JSON.stringify({ line, way, rest, pieces, dur, ease, wait: way === 'c' ? wait : undefined, focusAt: run.focusAt, H, frames: f, ua: navigator.userAgent }), keepalive: true }).catch(() => {}); } catch {}
   said(line);
   run = null;
   q.blur();
@@ -119,10 +127,12 @@ $('mag').addEventListener('click', () => {
     sheet.getBoundingClientRect();
   };
   if (way !== 'today') { html.classList.add('typing'); q.getBoundingClientRect(); }
-  if (way === 'a') drawBack();
-  q.focus();
+  if (way === 'a' || way === 'c') drawBack();
+  if (way !== 'c') q.focus();
   if (way === 'b') drawBack();
-  if (way === 'a' || way === 'b') requestAnimationFrame(() => requestAnimationFrame(() => {
+  // Way c: the cursor comes only once the sheet has closed, from a timer set here inside the tap.
+  if (way === 'c') run.focusTimer = setTimeout(() => { if (!run) return; run.focusAt = Math.round(performance.now() - run.t0); q.focus(); }, wait);
+  if (way === 'a' || way === 'b' || way === 'c') requestAnimationFrame(() => requestAnimationFrame(() => {
     for (const el of [sheet, rows]) { el.style.transition = `transform ${dur}ms ${ease}`; el.style.transform = 'translateY(0)'; }
   }));
   look();
