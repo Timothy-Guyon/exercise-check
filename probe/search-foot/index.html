@@ -33,6 +33,8 @@ html.typing.nopieces #filters,html.typing.nopieces #nav,html.typing.nopieces #fo
 #out{position:fixed;left:8px;right:8px;top:56px;max-height:46%;overflow:auto;font:12px/1.35 ui-monospace,Menlo,monospace;white-space:pre-wrap;background:rgba(255,248,225,.94);border-radius:10px;padding:8px;z-index:5;pointer-events:none}
 #ways{position:fixed;right:8px;top:8px;z-index:6;font:13px/1 -apple-system,system-ui,sans-serif}
 #ways a{margin-left:8px}
+#mark{position:fixed;left:6px;top:6px;width:14px;height:14px;border:1px solid #888;background:#fff;z-index:7}
+html.marked #mark{background:#000}
 /* Way d's stand-in: a real box, drawn whole where the search box will land (opacity 1, so Safari counts it as seen),
    with its letters, caret and background clear; taps go through it. */
 #stand{position:absolute;left:0;top:0;margin:0;border:0;outline:0;border-radius:0;padding:0 12px;box-sizing:border-box;background:transparent;color:transparent;caret-color:transparent;font-size:17px;pointer-events:none;-webkit-appearance:none;appearance:none}
@@ -48,6 +50,7 @@ html.typing.nopieces #filters,html.typing.nopieces #nav,html.typing.nopieces #fo
     <div id="foot"><span>Weight</span><span>Reps</span><span>Log Set</span></div>
   </div>
 </div>
+<div id="mark"></div>
 <input id="stand" hidden tabindex="-1" aria-label="Search exercises" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
 <div id="out"></div>
 <script>
@@ -74,6 +77,12 @@ html.typing.nopieces #filters,html.typing.nopieces #nav,html.typing.nopieces #fo
 //          the cursor moves into the search box with any letters typed so far (letters typed into the stand-in show
 //          in the box as they come). Questions: does Safari slide the full keyboard height, does the keyboard stay
 //          up when the cursor moves (it is not inside a tap then), and do the letters carry over?
+//          Result (11 Dec, iOS 27.2 Simulator, iPhone 16 and SE): yes to all three, but the box dips, then rides up
+//          with the keyboard: the let-go starts before the keyboard moves and runs ahead of it.
+// start (ways a to d): ms after the tap when the let-go starts (default: two frames after it). ease=kb: the keyboard's
+// own curve as the Simulator recording showed it, 1 - e^(-t/tau) (tau in ms, default 60), over dur. With the let-go
+// starting with the keyboard (or up to ~18 ms before it) and on its curve, the box should only move down.
+// The square at the top left turns black in the tap's own frame, to line a recording up with the tap.
 // rest: up (results list 154 pt, sheet tall) or down (196 pt under the slot). pieces: 1 keeps the filters, Back and
 // Next and the set entry form laid out under the page's foot while typing; 0 sets them aside.
 // dur, ease: the let-go's duration (ms) and curve, to match Safari's slide once it is known. wait (way c only): ms
@@ -87,7 +96,12 @@ html.typing.nopieces #filters,html.typing.nopieces #nav,html.typing.nopieces #fo
 // frame (requestAnimationFrame): "one way" if it never turns back by more than 2 pt. The recording decides what is SEEN.
 const P = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
 const way = P.way || 'b', rest = P.rest || 'up', pieces = P.pieces !== '0', dur = +(P.dur || 350), ease = P.ease || 'cubic-bezier(0.2, 0.9, 0.3, 1)';
-const wait = +(P.wait || dur + 40), move = +(P.move || dur + 40);
+const start = P.start == null ? null : +P.start, tau = +(P.tau || 60);
+// move (way d): ms after the tap when the cursor moves into the box; by default once the let-go has landed.
+const wait = +(P.wait || dur + 40), move = +(P.move || (start ?? 0) + dur + 40);
+// ease=kb: 1 - e^(-t/tau) over dur, as a CSS linear() curve (Safari 17.2 and later).
+const kbCurve = () => { const n = 32, end = 1 - Math.exp(-dur / tau); return `linear(${Array.from({ length: n + 1 }, (_, i) => (i === n ? 1 : (1 - Math.exp(-(i / n) * dur / tau)) / end).toFixed(4)).join(', ')})`; };
+const easeCss = ease === 'kb' ? kbCurve() : ease;
 addEventListener('hashchange', () => location.reload());
 const $ = (id) => document.getElementById(id), html = document.documentElement, vv = visualViewport, stand = $('stand');
 const list = $('list'), rows = $('rows'), sheet = $('sheet'), card = $('card'), q = $('q'), out = $('out');
@@ -101,7 +115,7 @@ html.style.setProperty('--rest-list', `${rest === 'up' ? 154 : Math.max(154, H -
 html.style.setProperty('--typing-list', `${H - 52 - 22 - 60}px`);
 html.style.setProperty('--rest-filters', `${Math.round($('filters').getBoundingClientRect().height)}px`);
 const said = (s) => { out.textContent = s + (out.textContent ? '\n' + out.textContent : ''); };
-said(`${way} rest=${rest} pieces=${pieces ? 1 : 0} dur=${dur}${way === 'c' ? ` wait=${wait}` : ''}${way === 'd' ? ` move=${move}` : ''} | page ${H} x ${html.clientWidth} | ${navigator.userAgent.match(/(iPhone OS|CPU OS) [\d_]+|Version\/[\d.]+|CriOS\/[\d.]+/g)?.join(' ') ?? ''}\nTap the magnifier. Each run prints one line here.`);
+said(`${way} rest=${rest} pieces=${pieces ? 1 : 0} dur=${dur}${ease === 'kb' ? ` ease=kb tau=${tau}` : ''}${start != null ? ` start=${start}` : ''}${way === 'c' ? ` wait=${wait}` : ''}${way === 'd' ? ` move=${move}` : ''} | page ${H} x ${html.clientWidth} | ${navigator.userAgent.match(/(iPhone OS|CPU OS) [\d_]+|Version\/[\d.]+|CriOS\/[\d.]+/g)?.join(' ') ?? ''}\nTap the magnifier. Each run prints one line here.`);
 let run = null;
 const look = () => {
   if (!run) return;
@@ -126,18 +140,19 @@ const end = () => {
     const downAt = upAt != null && run.moveAt != null ? f.find((x) => x.t > Math.max(upAt, run.moveAt) && run.seen0 - x.seen <= 60)?.t : undefined;
     standIn = ` | stand-in: slid ${run.slidAtMove ?? '?'} when the cursor moved at ${run.moveAt ?? 'never'} ms, cursor ${document.activeElement === q ? 'in the box' : document.activeElement === stand ? 'STILL in the stand-in' : 'in NO box'}, keyboard ${kb > 60 ? 'up' : 'NOT up'} (first up at ${upAt ?? 'never'} ms${downAt != null ? `, WENT DOWN at ${downAt} ms` : ''})${run.carried ? `, carried "${run.carried}"` : ''}, innerHeight ${innerHeight}`;
   }
-  const line = `${way}/${rest}/p${pieces ? 1 : 0}: slid ${Math.round(vv.offsetTop)} y ${Math.round(scrollY)} kb ${kb} gap ${gap}${gap < 0 ? ' UNDER' : ''} (box ${boxGap}) | box top ${Math.round(run.before)}->${Math.round(r.top)} path ${turns ? `TURNS ${turns}x` : 'one way'} (${Math.round(Math.min(...tops))}..${Math.round(Math.max(...tops))}) still from ${settled} ms${way === 'c' ? ` | focus() at ${run.focusAt ?? 'never'} ms, cursor ${document.activeElement === q ? 'in the box' : 'NOT in the box'}, keyboard ${kb > 60 ? 'up' : 'NOT up'}` : ''}${standIn}${run.letterMoved != null ? ` | first letter moved box ${run.letterMoved} pt` : ''}`;
+  const line = `${way}/${rest}/p${pieces ? 1 : 0}${ease === 'kb' ? `/kb${tau}` : ''}${start != null ? `/s${start}` : ''}${run.letGoAt != null ? ` (let-go at ${run.letGoAt} ms)` : ''}: slid ${Math.round(vv.offsetTop)} y ${Math.round(scrollY)} kb ${kb} gap ${gap}${gap < 0 ? ' UNDER' : ''} (box ${boxGap}) | box top ${Math.round(run.before)}->${Math.round(r.top)} path ${turns ? `TURNS ${turns}x` : 'one way'} (${Math.round(Math.min(...tops))}..${Math.round(Math.max(...tops))}) still from ${settled} ms${way === 'c' ? ` | focus() at ${run.focusAt ?? 'never'} ms, cursor ${document.activeElement === q ? 'in the box' : 'NOT in the box'}, keyboard ${kb > 60 ? 'up' : 'NOT up'}` : ''}${standIn}${run.letterMoved != null ? ` | first letter moved box ${run.letterMoved} pt` : ''}`;
   try { localStorage.setItem('search-foot-runs', JSON.stringify([...(JSON.parse(localStorage.getItem('search-foot-runs') || '[]')), { line, frames: f }])); } catch {}
-  try { fetch('./log', { method: 'POST', body: JSON.stringify({ line, way, rest, pieces, dur, ease, wait: way === 'c' ? wait : undefined, focusAt: run.focusAt, move: way === 'd' ? move : undefined, moveAt: run.moveAt, slidAtMove: run.slidAtMove, carried: run.carried, seen0: run.seen0, innerHeight, H, frames: f, ua: navigator.userAgent }), keepalive: true }).catch(() => {}); } catch {}
+  try { fetch('./log', { method: 'POST', body: JSON.stringify({ line, way, rest, pieces, dur, ease, wait: way === 'c' ? wait : undefined, focusAt: run.focusAt, start, tau: ease === 'kb' ? tau : undefined, letGoAt: run.letGoAt, move: way === 'd' ? move : undefined, moveAt: run.moveAt, slidAtMove: run.slidAtMove, carried: run.carried, seen0: run.seen0, innerHeight, H, frames: f, ua: navigator.userAgent }), keepalive: true }).catch(() => {}); } catch {}
   said(line);
   run = null;
-  q.blur(); stand.blur(); stand.hidden = true; stand.value = '';
+  q.blur(); stand.blur(); stand.hidden = true; stand.value = ''; html.classList.remove('marked');
   // Back at once: the way back is not under test.
   html.classList.remove('typing'); sheet.style.transition = 'none'; sheet.style.transform = ''; rows.style.transition = 'none'; rows.style.transform = '';
   q.hidden = true; card.hidden = false; q.value = '';
 };
 // The magnifier's tap: everything below happens inside the tap, as the Log's openSearch does (flushSync, then focus()).
 $('mag').addEventListener('click', () => {
+  html.classList.add('marked');
   card.hidden = true; q.hidden = false;
   const before = q.getBoundingClientRect().top;
   run = { t0: performance.now(), before, frames: [], letterMoved: null, seen0: vv.height };
@@ -160,8 +175,12 @@ $('mag').addEventListener('click', () => {
   if (way === 'b') drawBack();
   // Way c: the cursor comes only once the sheet has closed, from a timer set here inside the tap.
   if (way === 'c') run.focusTimer = setTimeout(() => { if (!run) return; run.focusAt = Math.round(performance.now() - run.t0); q.focus(); }, wait);
+  // The let-go: two frames after the tap, or `start` ms after it (a transition delay set then).
   if (way === 'a' || way === 'b' || way === 'c' || way === 'd') requestAnimationFrame(() => requestAnimationFrame(() => {
-    for (const el of [sheet, rows]) { el.style.transition = `transform ${dur}ms ${ease}`; el.style.transform = 'translateY(0)'; }
+    if (!run) return;
+    const lag = start == null ? 0 : Math.max(0, start - (performance.now() - run.t0));
+    run.letGoAt = Math.round(performance.now() - run.t0 + lag);
+    for (const el of [sheet, rows]) { el.style.transition = `transform ${dur}ms ${easeCss} ${Math.round(lag)}ms`; el.style.transform = 'translateY(0)'; }
   }));
   look();
   run.timer = setTimeout(end, way === 'd' ? Math.max(2500, move + 1500) : 2500);
