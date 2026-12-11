@@ -83,6 +83,12 @@ html.marked #mark{background:#000}
 // own curve as the Simulator recording showed it, 1 - e^(-t/tau) (tau in ms, default 60), over dur. With the let-go
 // starting with the keyboard (or up to ~18 ms before it) and on its curve, the box should only move down.
 // The square at the top left turns black in the tap's own frame, to line a recording up with the tap.
+// Result (11 Dec, iPhone 16): start=30 to 90 changed nothing: the let-go is set two frames after the tap, and on the
+// Simulator those two frames come 81 to 99 ms after it (focus() holds the page that long), so every start up to 90 ran
+// at once. The page's own slide starts ~30 ms after that, with a curve unlike the keyboard's (near straight, ~180 ms).
+// wapi=1: the let-go is a Web Animation made inside the tap, as the Log would make it (fill backwards, `delay` ms), so
+// its clock starts at the first frame drawn after the tap, the frame the square turns black in. ease=slide: the page
+// slide's curve as read from the 11 Dec recording (to be read again from the jump control), over dur (180 by default).
 // rest: up (results list 154 pt, sheet tall) or down (196 pt under the slot). pieces: 1 keeps the filters, Back and
 // Next and the set entry form laid out under the page's foot while typing; 0 sets them aside.
 // dur, ease: the let-go's duration (ms) and curve, to match Safari's slide once it is known. wait (way c only): ms
@@ -95,13 +101,15 @@ html.marked #mark{background:#000}
 // under it); "box" is the same for the box itself, 10 pt higher (the slot's padding). path = the box's top edge each
 // frame (requestAnimationFrame): "one way" if it never turns back by more than 2 pt. The recording decides what is SEEN.
 const P = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
-const way = P.way || 'b', rest = P.rest || 'up', pieces = P.pieces !== '0', dur = +(P.dur || 350), ease = P.ease || 'cubic-bezier(0.2, 0.9, 0.3, 1)';
-const start = P.start == null ? null : +P.start, tau = +(P.tau || 60);
+const way = P.way || 'b', rest = P.rest || 'up', pieces = P.pieces !== '0', ease = P.ease || 'cubic-bezier(0.2, 0.9, 0.3, 1)', dur = +(P.dur || (ease === 'slide' ? 180 : 350));
+const start = P.start == null ? null : +P.start, tau = +(P.tau || 60), wapi = P.wapi === '1', delay = +(P.delay || 0);
 // move (way d): ms after the tap when the cursor moves into the box; by default once the let-go has landed.
 const wait = +(P.wait || dur + 40), move = +(P.move || (start ?? 0) + dur + 40);
 // ease=kb: 1 - e^(-t/tau) over dur, as a CSS linear() curve (Safari 17.2 and later).
 const kbCurve = () => { const n = 32, end = 1 - Math.exp(-dur / tau); return `linear(${Array.from({ length: n + 1 }, (_, i) => (i === n ? 1 : (1 - Math.exp(-(i / n) * dur / tau)) / end).toFixed(4)).join(', ')})`; };
-const easeCss = ease === 'kb' ? kbCurve() : ease;
+// ease=slide: Safari's slide, read off the 11 Dec iPhone 16 recording (box rising with the page once the let-go was done).
+const SLIDE = 'linear(0, 0.112 9.4%, 0.211 18.3%, 0.347 28.9%, 0.445 36.1%, 0.571 46.1%, 0.703 56.7%, 0.861 71.1%, 0.937 85%, 1)';
+const easeCss = ease === 'kb' ? kbCurve() : ease === 'slide' ? SLIDE : ease;
 addEventListener('hashchange', () => location.reload());
 const $ = (id) => document.getElementById(id), html = document.documentElement, vv = visualViewport, stand = $('stand');
 const list = $('list'), rows = $('rows'), sheet = $('sheet'), card = $('card'), q = $('q'), out = $('out');
@@ -115,8 +123,8 @@ html.style.setProperty('--rest-list', `${rest === 'up' ? 154 : Math.max(154, H -
 html.style.setProperty('--typing-list', `${H - 52 - 22 - 60}px`);
 html.style.setProperty('--rest-filters', `${Math.round($('filters').getBoundingClientRect().height)}px`);
 const said = (s) => { out.textContent = s + (out.textContent ? '\n' + out.textContent : ''); };
-said(`${way} rest=${rest} pieces=${pieces ? 1 : 0} dur=${dur}${ease === 'kb' ? ` ease=kb tau=${tau}` : ''}${start != null ? ` start=${start}` : ''}${way === 'c' ? ` wait=${wait}` : ''}${way === 'd' ? ` move=${move}` : ''} | page ${H} x ${html.clientWidth} | ${navigator.userAgent.match(/(iPhone OS|CPU OS) [\d_]+|Version\/[\d.]+|CriOS\/[\d.]+/g)?.join(' ') ?? ''}\nTap the magnifier. Each run prints one line here.`);
-let run = null;
+said(`${way} rest=${rest} pieces=${pieces ? 1 : 0} dur=${dur}${ease === 'kb' ? ` ease=kb tau=${tau}` : ease === 'slide' ? ' ease=slide' : ''}${start != null ? ` start=${start}` : ''}${wapi ? ` wapi delay=${delay}` : ''}${way === 'c' ? ` wait=${wait}` : ''}${way === 'd' ? ` move=${move}` : ''} | page ${H} x ${html.clientWidth} | ${navigator.userAgent.match(/(iPhone OS|CPU OS) [\d_]+|Version\/[\d.]+|CriOS\/[\d.]+/g)?.join(' ') ?? ''}\nTap the magnifier. Each run prints one line here.`);
+let run = null; const run_anims = [];
 const look = () => {
   if (!run) return;
   const r = q.getBoundingClientRect();
@@ -140,13 +148,14 @@ const end = () => {
     const downAt = upAt != null && run.moveAt != null ? f.find((x) => x.t > Math.max(upAt, run.moveAt) && run.seen0 - x.seen <= 60)?.t : undefined;
     standIn = ` | stand-in: slid ${run.slidAtMove ?? '?'} when the cursor moved at ${run.moveAt ?? 'never'} ms, cursor ${document.activeElement === q ? 'in the box' : document.activeElement === stand ? 'STILL in the stand-in' : 'in NO box'}, keyboard ${kb > 60 ? 'up' : 'NOT up'} (first up at ${upAt ?? 'never'} ms${downAt != null ? `, WENT DOWN at ${downAt} ms` : ''})${run.carried ? `, carried "${run.carried}"` : ''}, innerHeight ${innerHeight}`;
   }
-  const line = `${way}/${rest}/p${pieces ? 1 : 0}${ease === 'kb' ? `/kb${tau}` : ''}${start != null ? `/s${start}` : ''}${run.letGoAt != null ? ` (let-go at ${run.letGoAt} ms)` : ''}: slid ${Math.round(vv.offsetTop)} y ${Math.round(scrollY)} kb ${kb} gap ${gap}${gap < 0 ? ' UNDER' : ''} (box ${boxGap}) | box top ${Math.round(run.before)}->${Math.round(r.top)} path ${turns ? `TURNS ${turns}x` : 'one way'} (${Math.round(Math.min(...tops))}..${Math.round(Math.max(...tops))}) still from ${settled} ms${way === 'c' ? ` | focus() at ${run.focusAt ?? 'never'} ms, cursor ${document.activeElement === q ? 'in the box' : 'NOT in the box'}, keyboard ${kb > 60 ? 'up' : 'NOT up'}` : ''}${standIn}${run.letterMoved != null ? ` | first letter moved box ${run.letterMoved} pt` : ''}`;
+  const line = `${way}/${rest}/p${pieces ? 1 : 0}${ease === 'kb' ? `/kb${tau}` : ease === 'slide' ? '/slide' : ''}${start != null ? `/s${start}` : ''}${wapi ? `/w${delay}` : ''}${run.letGoAt != null ? ` (let-go at ${run.letGoAt} ms${run.firstFrame != null ? `, first frame at ${run.firstFrame} ms` : ''})` : ''}: slid ${Math.round(vv.offsetTop)} y ${Math.round(scrollY)} kb ${kb} gap ${gap}${gap < 0 ? ' UNDER' : ''} (box ${boxGap}) | box top ${Math.round(run.before)}->${Math.round(r.top)} path ${turns ? `TURNS ${turns}x` : 'one way'} (${Math.round(Math.min(...tops))}..${Math.round(Math.max(...tops))}) still from ${settled} ms${way === 'c' ? ` | focus() at ${run.focusAt ?? 'never'} ms, cursor ${document.activeElement === q ? 'in the box' : 'NOT in the box'}, keyboard ${kb > 60 ? 'up' : 'NOT up'}` : ''}${standIn}${run.letterMoved != null ? ` | first letter moved box ${run.letterMoved} pt` : ''}`;
   try { localStorage.setItem('search-foot-runs', JSON.stringify([...(JSON.parse(localStorage.getItem('search-foot-runs') || '[]')), { line, frames: f }])); } catch {}
-  try { fetch('./log', { method: 'POST', body: JSON.stringify({ line, way, rest, pieces, dur, ease, wait: way === 'c' ? wait : undefined, focusAt: run.focusAt, start, tau: ease === 'kb' ? tau : undefined, letGoAt: run.letGoAt, move: way === 'd' ? move : undefined, moveAt: run.moveAt, slidAtMove: run.slidAtMove, carried: run.carried, seen0: run.seen0, innerHeight, H, frames: f, ua: navigator.userAgent }), keepalive: true }).catch(() => {}); } catch {}
+  try { fetch('./log', { method: 'POST', body: JSON.stringify({ line, way, rest, pieces, dur, ease, wait: way === 'c' ? wait : undefined, focusAt: run.focusAt, start, tau: ease === 'kb' ? tau : undefined, wapi, delay: wapi ? delay : undefined, firstFrame: run.firstFrame, letGoAt: run.letGoAt, move: way === 'd' ? move : undefined, moveAt: run.moveAt, slidAtMove: run.slidAtMove, carried: run.carried, seen0: run.seen0, innerHeight, H, frames: f, ua: navigator.userAgent }), keepalive: true }).catch(() => {}); } catch {}
   said(line);
   run = null;
   q.blur(); stand.blur(); stand.hidden = true; stand.value = ''; html.classList.remove('marked');
   // Back at once: the way back is not under test.
+  for (const a of run_anims.splice(0)) a.cancel();
   html.classList.remove('typing'); sheet.style.transition = 'none'; sheet.style.transform = ''; rows.style.transition = 'none'; rows.style.transform = '';
   q.hidden = true; card.hidden = false; q.value = '';
 };
@@ -175,8 +184,21 @@ $('mag').addEventListener('click', () => {
   if (way === 'b') drawBack();
   // Way c: the cursor comes only once the sheet has closed, from a timer set here inside the tap.
   if (way === 'c') run.focusTimer = setTimeout(() => { if (!run) return; run.focusAt = Math.round(performance.now() - run.t0); q.focus(); }, wait);
+  // wapi: the let-go made here, inside the tap, as the Log makes it: a Web Animation from where the sheet is drawn back
+  // to its place, `delay` ms after its clock starts (the first frame drawn after the tap), held back until then.
+  if (wapi && (way === 'a' || way === 'b' || way === 'c' || way === 'd')) {
+    const dy = parseFloat(sheet.style.transform.replace(/[^-\d.]/g, '')) || 0;
+    for (const el of [sheet, rows]) {
+      el.style.transform = '';
+      run_anims.push(el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0px)' }], { duration: dur, delay, easing: easeCss, fill: 'backwards' }));
+    }
+    const a = run_anims[0], me = run;
+    a.ready.then(() => { if (run !== me || a.startTime == null) return; me.firstFrame = Math.round(a.startTime - me.t0); me.letGoAt = Math.round(a.startTime - me.t0 + delay); });
+    // Way d with no `move` given: the cursor moves as the close ends, as the Log would do it.
+    if (way === 'd' && P.move == null) { clearTimeout(run.moveTimer); a.finished.then(() => { if (run === me) moveIn(); }, () => {}); }
+  }
   // The let-go: two frames after the tap, or `start` ms after it (a transition delay set then).
-  if (way === 'a' || way === 'b' || way === 'c' || way === 'd') requestAnimationFrame(() => requestAnimationFrame(() => {
+  if (!wapi && (way === 'a' || way === 'b' || way === 'c' || way === 'd')) requestAnimationFrame(() => requestAnimationFrame(() => {
     if (!run) return;
     const lag = start == null ? 0 : Math.max(0, start - (performance.now() - run.t0));
     run.letGoAt = Math.round(performance.now() - run.t0 + lag);
