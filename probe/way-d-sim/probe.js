@@ -5,21 +5,32 @@
 // "gap": how far the search box's foot ends above the keyboard's top edge (negative: under it).
 // "turns": how many times the box's place on screen changed direction by more than 1 px (one way: 0).
 // "against": the most the box moved against its way between two frames (down on screen is its way in, up its way out).
+// Timing, for the way in (all in ms from the tap): when the page's first and second frames after the tap ran; when the
+// visible height changed (the page's own resize event, the probe's listener running before the app's); when the
+// sheet's close was set going (its startTime); and the spans the page was busy for more than 12 ms (a timer chain).
 (() => {
-  let run = 0;
+  let run = 0, resizes = [];
   const isSearch = (el) => !!el && el.tagName === 'INPUT' && /^Search exercises/.test(el.getAttribute('aria-label') || '');
   const which = (el) => (!el ? 'nothing' : isSearch(el) ? (el.closest('#slot-search-box') ? 'box' : 'stand-in') : el.getAttribute('aria-label') || el.tagName);
   const r2 = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; };
   const standIns = () => [...document.querySelectorAll('input')].filter((i) => isSearch(i) && !i.closest('#slot-search-box'));
-  const look = (t, F) => {
-    const vv = window.visualViewport, box = document.getElementById('slot-search-box');
+  // The finder sheet's move: the one animation whose keyframes are a translateY.
+  const close = () => (document.getAnimations ? document.getAnimations() : []).find((a) => { try { const k = a.effect.getKeyframes(); return k.length && /translateY/.test(k[0].transform || ''); } catch (e) { return false; } });
+  if (window.visualViewport) visualViewport.addEventListener('resize', () => resizes.push([performance.now(), Math.round(visualViewport.height)]));
+  const look = (t, F, t0) => {
+    const vv = window.visualViewport, box = document.getElementById('slot-search-box'), a = close();
     return { t, F, ih: innerHeight, sy: Math.round(scrollY), vh: Math.round(vv.height), pt: Math.round(vv.pageTop),
-      act: which(document.activeElement), box: r2(box), si: r2(standIns()[0]), words: box ? (box.querySelector('input') || {}).value : null };
+      act: which(document.activeElement), box: r2(box), si: r2(standIns()[0]), words: box ? (box.querySelector('input') || {}).value : null,
+      mv: a ? [a.playState, a.startTime == null ? null : Math.round(a.startTime - t0), a.currentTime == null ? null : Math.round(a.currentTime)] : null };
   };
   const sample = (kind, by) => {
-    const id = ++run, t0 = performance.now(), frames = [look(0, 0)];
+    const id = ++run, t0 = performance.now(), frames = [look(0, 0, t0)], busy = [];
+    resizes = [];
+    let last = t0;
+    const beat = () => { const now = performance.now(); if (now - last > 12) busy.push([Math.round(last - t0), Math.round(now - t0)]); last = now; if (now - t0 < 600) setTimeout(beat, 0); };
+    setTimeout(beat, 0);
     const step = (F) => {
-      frames.push(look(Math.round(performance.now() - t0), Math.round(F - t0)));
+      frames.push(look(Math.round(performance.now() - t0), Math.round(F - t0), t0));
       if (performance.now() - t0 < 1200) return requestAnimationFrame(step);
       const f0 = frames[0], f = frames[frames.length - 1];
       const kb = f.vh < f0.vh - 150 ? 'up' : f0.vh < f.vh - 150 ? 'went' : 'none';
@@ -32,8 +43,11 @@
       const moved = frames.find((x) => x.act === 'box');
       const rested = (() => { for (let i = frames.length - 1; i > 0; i--) if (Math.abs(onScreen(frames[i]) - onScreen(frames[i - 1])) > 0.5) return frames[i].t; return 0; })();
       const gap = f.box ? f.pt + f.vh - (f.box[1] + f.sy) : null;
-      const line = `#${id} ${kind} by "${by}" now "${f.act}" | keyboard ${kb} ${state} | vh ${f0.vh}->${f.vh} ih ${f0.ih}->${f.ih} | slid ${f.pt - f0.pt} | box on screen ${ys[0]}->${ys[ys.length - 1]}, rests at ${rested} ms | gap ${gap} | turns ${turns}, against ${Math.max(0, against)} px | cursor into the box at ${moved ? moved.t : '-'} ms | words "${f.words}" | stand-ins left ${standIns().length}`;
-      fetch('/log', { method: 'POST', body: JSON.stringify({ id, kind, by, line, screen: [screen.width, screen.height], at: new Date().toISOString(), frames }) }).catch(() => {});
+      const set = frames.find((x) => x.mv && x.mv[0] === 'running');
+      const rz = resizes.filter((x) => x[0] >= t0 && x[0] - t0 < 1200).map((x) => `${Math.round(x[0] - t0)} (vh ${x[1]})`).join(', ');
+      const timing = `frames after the tap at ${frames.slice(1, 4).map((x) => x.t).join(', ')} | visible height changed at ${rz || '-'} | close set going at ${set ? set.mv[1] : '-'} | busy ${busy.map((b) => `${b[0]}-${b[1]}`).join(', ') || '-'}`;
+      const line = `#${id} ${kind} by "${by}" now "${f.act}" | keyboard ${kb} ${state} | vh ${f0.vh}->${f.vh} ih ${f0.ih}->${f.ih} | slid ${f.pt - f0.pt} | box on screen ${ys[0]}->${ys[ys.length - 1]}, rests at ${rested} ms | gap ${gap} | turns ${turns}, against ${Math.max(0, against)} px | cursor into the box at ${moved ? moved.t : '-'} ms | words "${f.words}" | stand-ins left ${standIns().length} | ${timing}`;
+      fetch('/log', { method: 'POST', body: JSON.stringify({ id, kind, by, line, screen: [screen.width, screen.height], at: new Date().toISOString(), frames, busy, resizes: resizes.map((x) => [Math.round(x[0] - t0), x[1]]) }) }).catch(() => {});
     };
     requestAnimationFrame(step);
   };

@@ -1,15 +1,17 @@
 # Way d on the iPhone Simulator, on the Log's own build (FA-v2 thread "Fix the finder's search sheet layout", 11 Dec
-# 2026; FA-v2 402eb77, spec "Log 11.137": the finder sheet closes as the keyboard rises). Serves the Log export in dist/
-# beside this file at /exercise-check/log/ with probe.js put in its page, and points the app's server at this one: it
-# passes on only the three reads (describer_since, describer_rulings, describer_group) to the real server and answers
-# 403 to everything else, describer_put included, so nothing the test taps is ever written to his record. Each run
-# probe.js posts is appended to runs.jsonl beside this file, its line printed. Usage: python3 serve.py [dist] [port, 8773]
+# 2026; spec "Log 11.137": the finder sheet closes as the keyboard rises). dist-a is FA-v2 8d9147a (the Technical
+# Advisor's fixes); dist-g is the same with the app not redrawn for the window's height while the search has the cursor
+# (FA-v2 search-bottom/way-d/variant-held-height.patch in the project files). Serves one export at /exercise-check/log/
+# with probe.js put in its page, and points the app's server at this one: it passes on only the three reads
+# (describer_since, describer_rulings, describer_group) to the real server and answers 403 to everything else,
+# describer_put included, so nothing the test taps is ever written to his record. Each run probe.js posts is appended
+# to runs-<port>.jsonl beside this file, its line printed. Usage: python3 serve.py [dist folder, dist-a] [port, 8773]
 import http.server, json, os, sys, urllib.request, urllib.error
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DIST = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(HERE, 'dist')
+DIST = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(HERE, 'dist-a')
 PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 8773
-RUNS = os.path.join(HERE, 'runs.jsonl')
+RUNS = os.path.join(HERE, 'runs-%d.jsonl' % PORT)
 REAL = os.environ.get('UPSTREAM', 'https://hnyvbuvzfyjfffbonngo.supabase.co')
 SERVER_IN_BUNDLE = b'https://hnyvbuvzfyjfffbonngo.supabase.co'
 HERE_SERVER = b'http://127.0.0.1:%d/sb' % PORT
