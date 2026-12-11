@@ -9,13 +9,17 @@
 // visible height changed (the page's own resize event, the probe's listener running before the app's); when the
 // sheet's close was set going (its startTime); and the spans the page was busy for more than 12 ms (a timer chain).
 (() => {
+  // ?probe=off: nothing is recorded; ?probe=noanims: the sheet's move is not read (no animation is asked for its
+  // keyframes). For the magnifier crash bisect (11 Dec 2026, pass 3).
+  const PROBE = new URLSearchParams(location.search).get('probe') || 'on';
+  if (PROBE === 'off') return;
   let run = 0, resizes = [];
   const isSearch = (el) => !!el && el.tagName === 'INPUT' && /^Search exercises/.test(el.getAttribute('aria-label') || '');
   const which = (el) => (!el ? 'nothing' : isSearch(el) ? (el.closest('#slot-search-box') ? 'box' : 'stand-in') : el.getAttribute('aria-label') || el.tagName);
   const r2 = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; };
   const standIns = () => [...document.querySelectorAll('input')].filter((i) => isSearch(i) && !i.closest('#slot-search-box'));
   // The finder sheet's move: the one animation whose keyframes are a translateY.
-  const close = () => (document.getAnimations ? document.getAnimations() : []).find((a) => { try { const k = a.effect.getKeyframes(); return k.length && /translateY/.test(k[0].transform || ''); } catch (e) { return false; } });
+  const close = () => (PROBE === 'noanims' ? [] : document.getAnimations ? document.getAnimations() : []).find((a) => { try { const k = a.effect.getKeyframes(); return k.length && /translateY/.test(k[0].transform || ''); } catch (e) { return false; } });
   if (window.visualViewport) visualViewport.addEventListener('resize', () => resizes.push([performance.now(), Math.round(visualViewport.height)]));
   const look = (t, F, t0) => {
     const vv = window.visualViewport, box = document.getElementById('slot-search-box'), a = close();

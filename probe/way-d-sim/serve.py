@@ -6,6 +6,9 @@
 # (describer_since, describer_rulings, describer_group) to the real server and answers 403 to everything else,
 # describer_put included, so nothing the test taps is ever written to his record. Each run probe.js posts is appended
 # to runs-<port>.jsonl beside this file, its line printed. Usage: python3 serve.py [dist folder, dist-a] [port, 8773]
+# Pass 3 (the magnifier crash): dist-main is the live Log 11.136 (exercise-check c3c7c76); dist-p is dist-a with
+# probe-only switches read from the page address, ?x=nogrow,nomove,nolist,noinert,nostand (FA-v2 thread's
+# search-bottom/way-d/probe-switches-crash-bisect.patch); ?probe=off and ?probe=noanims quiet probe.js.
 import http.server, json, os, sys, urllib.request, urllib.error
 
 HERE = os.path.dirname(os.path.abspath(__file__))
