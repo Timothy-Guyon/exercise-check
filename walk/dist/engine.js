@@ -632,33 +632,153 @@ export const ASKED_FILTERS = {
     },
 };
 export const RUNGS = {
-    // The Key's waits: a filter waits while a filter whose lines could fill it, or whose answer a row of the Key's table
-    // reads to ask it, is still to come.
-    waits: { words: 'what could fill a filter first', plain: 'A filter waits until the filters that could fill it are answered', score: (k, w) => ((KEY.after[k] || []).some((p) => p !== k && w.left.has(p)) ? 1 : 0) },
+    // The Key's waits here: a filter waits while a filter is still to come whose lines could fill it on this view, or
+    // whose option a row of the Key's table reads to ask it (order-from-facts.md: a wait only through lines that can no
+    // longer fire here is dropped).
+    waits: { words: 'what could fill a filter here first', plain: 'A filter waits until the filters that could fill it here are answered', score: (k, w) => (w.here.waits(k).some((p) => p !== k && w.left.has(p)) ? 1 : 0) },
     // The filter the newest pick opened: the Key's table asked it there, or Save waits for it there.
     newest: { words: 'what your last pick opened', plain: 'The filter your last pick opened comes next', score: (k, w) => { const p = w.place(k); return Number.isFinite(p) ? -p : Infinity; } },
+    // A filter comes after one still to come whose option could hide one of its options here (order-from-facts.md; the
+    // founder's "Direction first", 2026-10-18 21:46:29 UTC: a lateral raise hides bent over before posture is asked).
+    // Two filters that could hide each other's options both score 1, and the next rung decides.
+    hides: { words: 'what could hide its options first', plain: 'A filter comes after a filter still to come that could hide one of its options', score: (k, w) => (w.here.hiddenBy(k).some((p) => p !== k && w.left.has(p)) ? 1 : 0) },
     key: { words: "the Key's list", plain: "Anything still tied goes in the Key's list order", score: (k) => { const i = KEY.attributes.findIndex((a) => a.key === k); return i < 0 ? KEY.attributes.length : i; } },
 };
 // Every filter order is a rung too, ranking by its own list (made once per move by the app, rule 16).
 const orderRung = (name) => ({ words: FILTER_ORDERS[name]?.words ?? name, score: (k, w) => { const i = (w.firsts[name] || []).indexOf(k); return i < 0 ? Infinity : i; } });
 // The Key's own ladder: the rules' rungs first, the Key's list last. The `order` rung, the Key's order lines, went with
-// them (rules-are-facts.md).
-export const TODAY = ['waits', 'newest', 'key'];
-// A ladder's rungs from what a response's first tap saved: the rungs themselves, less the `order` rung a tap saved before
-// rules-are-facts.md, which moved no filter; or (before Log 11.70) one filter order's name, which stood between the
-// rules and the newest place.
+// them (rules-are-facts.md); `hides` came in directly above the list (order-from-facts.md), so it settles only what
+// the list settled.
+export const TODAY = ['waits', 'newest', 'hides', 'key'];
+// A ladder's rungs from what a response's first tap saved: the rungs themselves, exactly as saved, less the `order`
+// rung a tap saved before rules-are-facts.md, which moved no filter; or (before Log 11.70) one filter order's name,
+// read as that order's ladder today.
 export function ladderOf(value) {
     if (Array.isArray(value))
         return value.filter((r) => typeof r === 'string' && r !== 'order');
     if (typeof value === 'string' && value && value !== 'key')
-        return ['waits', value, 'newest', 'key'];
+        return ['waits', value, 'newest', 'hides', 'key'];
     return TODAY;
 }
+// What the walk reads, in one list: the lines, the rows of the Key's table, and each question's words for one
+// condition as a read that asks its question (wordings-spec.md: a question a wording's condition reads by an option
+// comes before the question it words). The build walks it to write `after`; `hereOf` walks it again on each view.
+export const readsIn = (lines, rows, wordings) => [...lines, ...rows, ...wordings.map((w) => ({ when: w.when, filters: [w.of] }))];
+// The walk's edges (version 10.23, writing-rules.md "The order rules are written in"; here since order-from-facts.md,
+// the build reading it from here): from each filter a read names by an option to each filter it fills, requires, says
+// applies or asks. A read by presence alone ($exists) makes no edge (question-order.md's cut).
+export function edgesOf(reads, nodes) {
+    const edges = Object.fromEntries(nodes.map((q) => [q, new Set()]));
+    for (const r of reads) {
+        const claims = new Set([...Object.keys(r.fill || {}), ...(r.filters || []), ...(r.require || []), ...(r.applies || [])]);
+        for (const q of claims)
+            for (const p of fieldsOf(r.when, true))
+                if (p !== q)
+                    edges[q].add(p);
+    }
+    return edges;
+}
+// Every filter with a path to q through the edges, each worked out once.
+const reachIn = (edges) => {
+    const held = new Map();
+    return (q) => {
+        const had = held.get(q);
+        if (had)
+            return had;
+        const seen = new Set();
+        const go = (x) => { for (const p of edges[x] || [])
+            if (!seen.has(p)) {
+                seen.add(p);
+                go(p);
+            } };
+        go(q);
+        held.set(q, seen);
+        return seen;
+    };
+};
+// The filters a condition needs an option on to hold: its terms, and its $and's, that fail with nothing selected. One
+// needed only inside $or or $nor is not read (order-from-facts.md, What waits).
+const needsOf = (c) => Object.entries(c).flatMap(([k, x]) => x === undefined ? [] : k === '$and' ? x.flatMap(needsOf) : Array.isArray(x) || matches({}, { [k]: x }) ? [] : [k]);
+// The Key's reads, once per Key: each one's needs, the filters a line gives options to (its fills and the filters it
+// says apply; a row or a question's words gives none, since asking is not a fact), and the whole Key's reach.
+let readsHeld;
+const readsOf = () => {
+    if (readsHeld?.key === KEY)
+        return readsHeld;
+    const reads = readsIn(KEY.lines, KEY.asked_where, KEY.wordings);
+    const opens = reads.map((r, i) => (i < KEY.lines.length ? [...Object.keys(r.fill || {}), ...(r.applies || [])] : []));
+    readsHeld = { key: KEY, reads, needs: reads.map((r) => needsOf(r.when)), opens, whole: reachIn(edgesOf(reads, KEY.attributes.map((a) => a.key))) };
+    return readsHeld;
+};
+// What a filter waits for, and which filters could hide its options, on one view (order-from-facts.md; the founder,
+// 2026-12-14 14:58:57 UTC, "build it fully now"; his 04:18 UTC: a fixed order is a smell that a rule is missing, and a
+// strategy renders the order from the rules). A read can fire here when its condition can still come true and every
+// filter it needs can still get an option: answered, named by no applies line, opened by an applies line that can
+// fire, or filled by a fill line that can fire, worked out until nothing changes; so a push-up's line reading the feet
+// can't fire on a raise, which never has feet. A filter waits only on the filters of `KEY.after` that the edges of the
+// reads that can fire still reach it from, or that no read's edge reaches it from: never more than `after`, so no
+// circle the build settled comes back. The muscle, waiting on every filter outside its own lists, keeps every wait:
+// that is the founder's rule (2026-10-14 23:10:11 UTC: the last question before Save), not a line's. One view held,
+// since the Log reads the same view twice per tap.
+let hereHeld;
+export function hereOf(view) {
+    const at = coordKey(view);
+    if (hereHeld?.key === KEY && hereHeld.at === at)
+        return hereHeld.here;
+    const { reads, needs, opens, whole } = readsOf();
+    const could = reads.map((r) => canStill(view, r.when));
+    const can = new Set(KEY.attributes.map((a) => a.key).filter((k) => has(view, k) || !withApplies.has(k)));
+    const live = new Set();
+    for (let grew = true; grew;) {
+        grew = false;
+        reads.forEach((_, i) => {
+            if (live.has(i) || !could[i] || !needs[i].every((k) => can.has(k)))
+                return;
+            live.add(i);
+            grew = true;
+            for (const k of opens[i])
+                can.add(k);
+        });
+    }
+    const reach = reachIn(edgesOf(reads.filter((_, i) => live.has(i)), KEY.attributes.map((a) => a.key)));
+    const last = (k) => KEY.attributes.every((a) => answersOf(k).includes(a.key) || (KEY.after[k] || []).includes(a.key));
+    const waitsOf = new Map();
+    const waits = (k) => {
+        let w = waitsOf.get(k);
+        if (!w)
+            waitsOf.set(k, w = last(filterOf(k)) ? KEY.after[k] || [] : (KEY.after[k] || []).filter((p) => reach(k).has(p) || !whole(k).has(p)));
+        return w;
+    };
+    // The hides that can still come: an exclude line that can fire here, one of whose options is still shown (not
+    // already hidden here), counts for each filter it reads by an option.
+    const hidden = effectsOf(view).exclude;
+    const by = new Map();
+    for (const i of live) {
+        const l = reads[i];
+        for (const [q, vs = []] of Object.entries(l.exclude || {})) {
+            if (hidesOf(q, vs).every((v) => (hidden[q] || []).includes(v)))
+                continue;
+            const k = filterOf(q);
+            for (const p of fieldsOf(l.when, true).map(filterOf))
+                if (p !== k) {
+                    const s = by.get(k) ?? new Set();
+                    s.add(p);
+                    by.set(k, s);
+                }
+        }
+    }
+    const here = { waits, hiddenBy: (k) => [...(by.get(filterOf(k)) ?? [])] };
+    hereHeld = { key: KEY, at, here };
+    return here;
+}
+// The filters only offered wait on nothing.
+const NOWHERE = { waits: () => [], hiddenBy: () => [] };
+// The answers queueOf reads: a filter of several options still being ticked counts once it closes (version 10.9).
+export const settledOf = (own, asked) => Object.fromEntries(Object.entries(own).filter(([k]) => !isMulti(answersOf(k)[0]) || asked.includes(answersOf(k)[0])));
 export function queueOf(own, asked, keys, answeredIn, ladder = TODAY, firsts = {}, removed) {
     const rungs = ladder.includes('key') ? ladder : [...ladder, 'key'];
     const rungOf = (r) => RUNGS[r] ?? orderRung(r);
-    const ticking = (k) => isMulti(answersOf(k)[0]) && !asked.includes(answersOf(k)[0]);
-    const settled = Object.fromEntries(Object.entries(own).filter(([k]) => !ticking(k)));
+    const settled = settledOf(own, asked);
     const fills = fillsOf(settled, removed);
     const { coords, filled } = fills;
     // The movement too comes from the Key (version 10.22, the founder's 20:54 UTC "this sounds like The Finder owning
@@ -685,8 +805,9 @@ export function queueOf(own, asked, keys, answeredIn, ladder = TODAY, firsts = {
     // The walk (version 10.23): a question waits while another in play comes before it. The build settles every circle
     // by the Key's list (circles-settled.md), so `after` never holds one and one is always ready.
     // The walk (version 10.23, a ladder since Log 11.70): each step takes the filter scoring lowest down the ladder.
+    const here = asks.length ? hereOf(coords) : NOWHERE;
     const take = (left, place) => {
-        const walk = { left, place, firsts };
+        const walk = { left, place, firsts, here };
         const scores = (k) => rungs.map((r) => rungOf(r).score(k, walk));
         const all = [...left].map((k) => [k, scores(k)]);
         all.sort((a, b) => { for (let i = 0; i < a[1].length; i++)
@@ -708,7 +829,7 @@ export function queueOf(own, asked, keys, answeredIn, ladder = TODAY, firsts = {
     const unsorted = keys.filter((k, i) => keys.indexOf(k) === i && filterOf(k) === k && !valued(k) && !out.includes(k));
     // The filters only offered take the same ladder, with no waits, lines or place: one sort, since nothing waits.
     const none = new Set();
-    const restScores = new Map(unsorted.map((k) => [k, rungs.map((r) => rungOf(r).score(k, { left: none, place: () => Infinity, firsts }))]));
+    const restScores = new Map(unsorted.map((k) => [k, rungs.map((r) => rungOf(r).score(k, { left: none, place: () => Infinity, firsts, here: NOWHERE }))]));
     const rest = [...unsorted].sort((a, b) => { const x = restScores.get(a), y = restScores.get(b); for (let i = 0; i < x.length; i++)
         if (x[i] !== y[i])
             return x[i] - y[i]; return 0; });
@@ -1162,8 +1283,8 @@ export const FILTER_ORDERS = {
 export const FILTER_LADDERS = {
     key: { words: "the Key's order", rungs: TODAY },
     ...Object.fromEntries(Object.entries(FILTER_ORDERS).filter(([n]) => n !== 'key').map(([n, o]) => [n, { words: o.words, rungs: ladderOf(n) }])),
-    rules_picked: { words: 'the rules, then your most answered', rungs: ['waits', 'newest', 'picked', 'key'] },
-    narrows_top: { words: 'narrows your exercises most, above the rules', rungs: ['narrows', 'waits', 'newest', 'key'] },
+    rules_picked: { words: 'the rules, then your most answered', rungs: ['waits', 'newest', 'picked', 'hides', 'key'] },
+    narrows_top: { words: 'narrows your exercises most, above the rules', rungs: ['narrows', 'waits', 'newest', 'hides', 'key'] },
 };
 // A ladder's rungs in plain words, top rung first, for the footer (the founder, 3 Dec 2026: "It would be helpful if each
 // option had a plain explanation").
