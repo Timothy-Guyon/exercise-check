@@ -1223,7 +1223,9 @@ export const FILTER_ORDERS = {
             const fit = fitting(past, [], own);
             return byCount(filters, (k) => fit.filter((c) => holds(c, k)).length);
         } },
-    // The filter whose options split the fitting exercises most evenly first: fewest filters to one match.
+    // The filter whose options split the fitting exercises most evenly first: fewest filters to one match. A rung only
+    // since the fold (`FILTER_LADDERS_LEFT`): "narrows your exercises most, above the rules" reads it, and it has no
+    // entry of its own on the switch.
     narrows: { words: 'narrows your exercises most first', plain: 'The filter that splits your matching exercises most evenly comes first, so the fewest filters reach one exercise', make: (past) => (filters, own) => {
             const fit = fitting(past, [], own);
             if (fit.length < 2)
@@ -1231,8 +1233,6 @@ export const FILTER_ORDERS = {
             const biggest = (k) => Math.max(...groupsOn(k, fit));
             return filters.map((k, i) => [k, i, biggest(k)]).filter(([, , b]) => b < fit.length).sort((a, b) => a[2] - b[2] || a[1] - b[1]).map(([k]) => k);
         } },
-    // The filter with an option whose pick lets the rules fill the most elsewhere first: the rules run once per option.
-    fills: { words: 'fills the most first', plain: 'The filter with an option that lets the rules fill the most comes first', make: () => (filters, own, view) => byCount(filters.filter((k) => answersOf(k).length === 1), (k) => fillGain(k, own, view)) },
     // The filters a fill rule reads whose condition can still come true, in the Key's order.
     could: { words: 'rules could still fill from first', plain: 'Filters a rule could still fill from come first', make: () => (filters, _own, view) => {
             const read = new Set(KEY.lines.filter((l) => l.fill && canStill(view, l.when)).flatMap((l) => conditionKeys(l.when)));
@@ -1276,13 +1276,18 @@ export const FILTER_ORDERS = {
             return rows.map((r) => [r.k, r.i, score(r)]).filter(([, , c]) => c > 0).sort((a, b) => b[2] - a[2] || a[1] - b[1]).map(([k]) => k);
         } },
 };
+// The entries that left the footer's switch, each with the entry a phone saved on it moves to (the founder's "Fold
+// them in", 14 Dec 2026: "narrows your exercises most first" and "fills the most first" fold into "narrows the
+// results list or fills first"; one-engine.md, "Two filter orders folded into one"). One fact for leaving and for
+// moving: the ladders below leave these names out, and the Log's switch reads a saved one as the name beside it.
+export const FILTER_LADDERS_LEFT = { narrows: 'narrows_or_fills', fills: 'narrows_or_fills' };
 // The ladders the footer steps through (the Technical Advisor: named presets, one line each, so a count compares a
-// closed set). The first is the Key's own; one per filter order stands it between the rules and the newest place, as
+// closed set). The first is the Key's own; one per filter order with an entry stands it between the rules and the newest place, as
 // Log 11.68 did; then the founder's first test (3 Dec: the rules on top, then his most answered) and the one his 94
 // exercises found fastest (order-lab, 3 Dec: narrows above everything, 3.0 filters to a saved exercise against 4.3).
 export const FILTER_LADDERS = {
     key: { words: "the Key's order", rungs: TODAY },
-    ...Object.fromEntries(Object.entries(FILTER_ORDERS).filter(([n]) => n !== 'key').map(([n, o]) => [n, { words: o.words, rungs: ladderOf(n) }])),
+    ...Object.fromEntries(Object.entries(FILTER_ORDERS).filter(([n]) => n !== 'key' && !(n in FILTER_LADDERS_LEFT)).map(([n, o]) => [n, { words: o.words, rungs: ladderOf(n) }])),
     rules_picked: { words: 'the rules, then your most answered', rungs: ['waits', 'newest', 'picked', 'hides', 'key'] },
     narrows_top: { words: 'narrows your exercises most, above the rules', rungs: ['narrows', 'waits', 'newest', 'hides', 'key'] },
 };
