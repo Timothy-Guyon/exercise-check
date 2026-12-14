@@ -22,9 +22,9 @@
 // flags.ts reads the same ticks and strike-throughs one RESPONSE at a time, as recorded, for the Rule Candidate Queue
 // (flags.md). This file reads one SAVED EXERCISE as it stands: his selected options and the options he removed (heldOf), with
 // today's fills beside them, the reading the walk's rows are drawn from, so a case and its row never disagree. The two
-// share the engine's readers (holdsIn for a muscle counted upward, `written` for a default, canAsk and effectsOf), and
+// share the engine's readers (holdsIn for a muscle counted upward, `written` for a default, filterApplies and effectsOf), and
 // a strike-through is settled as the Log's crossStands settles it.
-import { heldOf, fillsOf, effectsOf, canAsk, answersOf, optionsOf, isMulti, holdsIn, written, cancelled, survivorOf, noteIn, noteTapsOn, exerciseSkips, aliasOfOne, nameOf, KEY, } from "./engine.js";
+import { heldOf, fillsOf, effectsOf, filterApplies, answersOf, optionsOf, isMulti, holdsIn, written, cancelled, survivorOf, noteIn, noteTapsOn, exerciseSkips, aliasOfOne, nameOf, KEY, } from "./engine.js";
 import { standingRequirements, needsOwnName } from "./name-requirements.js";
 // Everything he said on this exercise, oldest first: the response it was saved from and each later one that landed a
 // set on it, its edits not closed (and those of an exercise merged into it), and a Move onto it. An edit the desk wrote
@@ -67,7 +67,7 @@ export function casesOf(s, e, reqs) {
     const view = fillsOf(held.picks, held.removed).coords; // the exercise as today's Key reads it
     const fx = effectsOf(view);
     const given = fillsOf(held.picks, {}).fills; // what the rules give with nothing removed
-    const asked = (k) => canAsk(view, k) && !fx.skip.includes(k);
+    const asked = (k) => filterApplies(view, k) && !fx.skip.includes(k);
     const open = (now) => ({ open: true, now });
     const settled = (now) => ({ open: false, now });
     // A tick on an option he selected. Settled once a rule gives that option with his own tap on it taken away, or, for
